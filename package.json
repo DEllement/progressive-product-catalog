@@ -1,0 +1,38 @@
+{
+  "name": "progressive-product-catalog",
+  "version": "1.0.0",
+  "description": "��#\u0000 \u0000p\u0000r\u0000o\u0000g\u0000r\u0000e\u0000s\u0000s\u0000i\u0000v\u0000e\u0000-\u0000p\u0000r\u0000o\u0000d\u0000u\u0000c\u0000t\u0000-\u0000c\u0000a\u0000t\u0000a\u0000l\u0000o\u0000g\u0000\r\u0000 \u0000",
+  "keywords": [],
+  "homepage": "https://github.com/DEllement/progressive-product-catalog#readme",
+  "bugs": {
+    "url": "https://github.com/DEllement/progressive-product-catalog/issues"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "lint": "oxlint src",
+    "preview": "vite preview",
+    "test": "vitest"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DEllement/progressive-product-catalog.git"
+  },
+  "license": "ISC",
+  "author": "Dany Ellement",
+  "type": "module",
+  "main": "index.js",
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.2.0",
+    "oxlint": "^1.97.0",
+    "sass-embedded": "^1.108.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5.108.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^8.5.3"
+  }
+}
