@@ -8,4 +8,4 @@
 - **ADR6 — Cancellation.** Create one `AbortController` per page load and share its signal across both requests. Abort in-flight requests when the page changes or the listing unmounts.
 - **ADR7 — Stale responses.** Give each load a unique request ID and apply results only when it matches the active ID. In page 1 → page 2 → page 1, this keeps the first visit's enrichment from overwriting the second.
 - **ADR8 — Code ownership.** Keep requests and ID matching in `useProgressiveProducts` and listing state in Zustand. Product mappers convert DummyJSON responses into app data. `Product.enrich()` applies the mapped details, and components render the product.
-- **ADR9 — Product details.** Fetch the full product by ID in one request. Map the response with `toFullProduct()` so direct visits can render the details without listing data.
+- **ADR9 — Product details.** Fetch the full product by ID on each visit and map it with `toFullProduct()`. Store the result separately from the listing in Zustand so direct visits work and each request owns its own loading and error state.

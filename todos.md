@@ -32,5 +32,5 @@
 - [x] Verify rapid navigation, including page 1 → page 2 → page 1, with each phase pending. Confirm abandoned requests are canceled and only the current page's results render. See the [listing race tests](src/hooks/useProgressiveProducts.test.js).
 - [x] Add Vitest coverage for merge correctness, independent phase errors, and late Phase 2 responses.
 - [x] Add direct unit tests for the fetch client's HTTP error and cancellation behavior.
-- [ ] Write the README with setup instructions, architecture decisions and reasoning, the two-phase state model and merge rules, how cancellation and request versions prevent stale updates, and tradeoffs and assumptions.
+- [x] Write the README with setup instructions, architecture decisions and reasoning, the two-phase state model and merge rules, how cancellation and request versions prevent stale updates, and tradeoffs and assumptions.
 - [ ] Verify the README setup steps and production build from a clean checkout. Publish the code to a public GitHub repository.

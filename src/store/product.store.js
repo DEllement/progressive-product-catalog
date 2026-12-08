@@ -20,6 +20,21 @@ export const useZustandProductStore = create((set) => {
 
     return {
         ...initialListing,
+        detail: null,
+
+        startDetail: (id) => {
+            const requestId = Symbol();
+            set({detail: {id, requestId, result: null}});
+            return requestId;
+        },
+        showDetailResult: (requestId, result) => {
+            set((current) => current.detail?.requestId === requestId
+                ? {detail: {...current.detail, result}}
+                : current);
+        },
+        clearDetail: (requestId) => {
+            set((current) => current.detail?.requestId === requestId ? {detail: null} : current);
+        },
 
         reset: () => set(initialListing),
         startPage: (page) => {
