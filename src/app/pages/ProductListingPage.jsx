@@ -1,0 +1,31 @@
+import React, {useCallback} from "react";
+import {useSearchParams} from "react-router";
+import {useProductListing} from "../../hooks/useProductListing.js";
+import Pagination from "../components/Pagination/Pagination.jsx";
+import ProductGrid from "../components/ProductGrid/ProductGrid.jsx";
+
+export default function ProductListingPage() {
+    const [searchParams, setSearchParams] = useSearchParams();
+    const requestedPage = Number(searchParams.get("page"));
+    const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+
+    const onPageChange = useCallback((nextPage, reason) => {
+        setSearchParams((current) => {
+            const params = new URLSearchParams(current);
+            params.set("page", String(nextPage));
+            return params;
+        }, {replace: reason === "correction"});
+    }, [setSearchParams]);
+
+    const {pagination, products, isLoading, error} = useProductListing(page, onPageChange);
+
+    return (
+        <main>
+            <h1>Products</h1>
+            {isLoading && <p role="status">Loading products…</p>}
+            {error && <p role="alert">Couldn’t load products.</p>}
+            {!isLoading && !error && <ProductGrid products={products} />}
+            <Pagination {...pagination} />
+        </main>
+    );
+}
