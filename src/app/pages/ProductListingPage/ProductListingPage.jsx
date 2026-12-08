@@ -1,7 +1,7 @@
 import React, {useCallback} from "react";
 import {useLocation, useSearchParams} from "react-router";
-import {useProductListing} from "../../../hooks/useProductListing.js";
-import {parseEnrichmentDelay} from "../../../utils/enrichmentDelay.js";
+import {useProgressiveProducts} from "../../../hooks/useProgressiveProducts.js";
+import {parseEnrichmentDelay} from "../../../config/catalogConfig.js";
 import Breadcrumb from "../../components/Breadcrumb/Breadcrumb.jsx";
 import Pagination from "../../components/Pagination/Pagination.jsx";
 import ProductGrid from "../../components/ProductGrid/ProductGrid.jsx";
@@ -23,30 +23,29 @@ export default function ProductListingPage() {
         }, {replace: reason === "correction"});
     }, [setSearchParams]);
 
-    const {pagination, products, isLoading, error, isEnriching, enrichmentError} =
-        useProductListing(page, onPageChange, enrichmentDelay);
+    const listing = useProgressiveProducts(page, onPageChange, enrichmentDelay);
 
     return (
         <main className="ProductListingPage">
             <Breadcrumb items={[{label: "Home", to: "/"}, {label: "Products"}]} />
             <h1>Products</h1>
             <p className="ProductListingPage-loading-status" role="status">
-                {isLoading && "Loading products…"}
+                {listing.isLoading && "Loading products…"}
             </p>
-            {error && <p role="alert">Couldn’t load products.</p>}
-            {!error && (
+            {listing.error && <p role="alert">Couldn’t load products.</p>}
+            {!listing.error && (
                 <ProductGrid
-                    products={products}
-                    isLoading={isLoading}
-                    isEnriching={isEnriching}
+                    products={listing.products}
+                    isLoading={listing.isLoading}
+                    isEnriching={listing.isEnriching}
                     listingSearch={search}
                 />
             )}
-            <Pagination {...pagination} />
+            <Pagination {...listing.pagination} />
             <p className="ProductListingPage-loading-status" role="status">
-                {isEnriching && "Loading product details…"}
+                {listing.isEnriching && "Loading product details…"}
             </p>
-            {enrichmentError && <p role="alert">Couldn’t load additional product details.</p>}
+            {listing.enrichmentError && <p role="alert">Couldn’t load additional product details.</p>}
         </main>
     );
 }

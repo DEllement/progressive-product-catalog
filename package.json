@@ -8,6 +8,7 @@
     "url": "https://github.com/DEllement/progressive-product-catalog/issues"
   },
   "scripts": {
+    "env:setup": "node scripts/setup-env.mjs",
     "dev": "vite",
     "build": "vite build",
     "lint": "oxlint src",

@@ -1,5 +1,6 @@
 import {useCallback, useEffect, useRef} from "react";
 import {api} from "../api/fetchClient.js";
+import {DEFAULT_ENRICHMENT_DELAY_MS, PRODUCTS_PER_PAGE} from "../config/catalogConfig.js";
 import {useZustandProductStore} from "../store/product.store.js";
 import {
     selectEnrichmentError,
@@ -10,14 +11,11 @@ import {
     selectProducts,
     selectSummaryError,
 } from "../store/product.selectors.js";
-import {DEFAULT_ENRICHMENT_DELAY_MS} from "../utils/enrichmentDelay.js";
 import {toProductEnrichment, toProductSummary} from "../utils/productMappers.ts";
 import {usePagination} from "./usePagination.js";
 
-const PRODUCTS_PER_PAGE = 16;
-
 // ADR8 (docs/ADR.md). The hook owns the request flow and the store owns listing state.
-export function useProductListing(page, onPageChange, enrichmentDelay = DEFAULT_ENRICHMENT_DELAY_MS) {
+export function useProgressiveProducts(page, onPageChange, enrichmentDelay = DEFAULT_ENRICHMENT_DELAY_MS) {
     const listingPage = useZustandProductStore(selectListingPage);
     const meta = useZustandProductStore(selectPaginationMeta);
     const products = useZustandProductStore(selectProducts);

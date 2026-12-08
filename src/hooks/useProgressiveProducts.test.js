@@ -4,7 +4,7 @@ import {act, cleanup, renderHook, waitFor} from "@testing-library/react";
 import {afterEach, beforeEach, expect, test, vi} from "vitest";
 import {api} from "../api/fetchClient.js";
 import {useZustandProductStore} from "../store/product.store.js";
-import {useProductListing} from "./useProductListing.js";
+import {useProgressiveProducts} from "./useProgressiveProducts.js";
 
 const summary = {id: 1, title: "Product", price: 10, thumbnail: "product.png"};
 
@@ -24,7 +24,7 @@ test("requests a page correction from the returned product count", async () => {
         limit: 16,
     });
     const onPageChange = vi.fn();
-    renderHook(() => useProductListing(3, onPageChange));
+    renderHook(() => useProgressiveProducts(3, onPageChange));
 
     await waitFor(() => expect(onPageChange).toHaveBeenCalledWith(2, "correction"));
 
@@ -37,7 +37,7 @@ test("aborts the active request before reporting a page change", async () => {
     const onPageChange = vi.fn(() => {
         expect(getSummaryPage.mock.calls[0][0].signal.aborted).toBe(true);
     });
-    const {result} = renderHook(() => useProductListing(2, onPageChange));
+    const {result} = renderHook(() => useProgressiveProducts(2, onPageChange));
 
     act(() => result.current.pagination.previousPage());
     expect(onPageChange).toHaveBeenCalledExactlyOnceWith(1);
@@ -48,10 +48,44 @@ test("aborts the active request before reporting a page change", async () => {
     expect(result.current.products).toEqual([]);
 });
 
+test("ignores both abandoned summaries after navigating page 1 → 2 → 1", async () => {
+    const firstRequest = Promise.withResolvers();
+    const secondRequest = Promise.withResolvers();
+    const currentProduct = {...summary, title: "Current page 1 product"};
+    const getSummaryPage = vi.spyOn(api, "getSummaryPage")
+        .mockReturnValueOnce(firstRequest.promise)
+        .mockReturnValueOnce(secondRequest.promise)
+        .mockResolvedValueOnce({products: [currentProduct], total: 17, limit: 16});
+    const onPageChange = vi.fn();
+    const {result, rerender} = renderHook(({page}) => useProgressiveProducts(page, onPageChange), {
+        initialProps: {page: 1},
+    });
+
+    rerender({page: 2});
+    expect(getSummaryPage.mock.calls[0][0].signal.aborted).toBe(true);
+    expect(result.current.products).toEqual([]);
+
+    rerender({page: 1});
+    expect(getSummaryPage.mock.calls[1][0].signal.aborted).toBe(true);
+    await waitFor(() => expect(result.current.products).toEqual([currentProduct]));
+
+    // Resolve the mocks even though they were aborted, to exercise the late-response guard.
+    await act(async () => {
+        secondRequest.resolve({products: [{...summary, id: 17}], total: 17, limit: 16});
+        firstRequest.resolve({products: [{...summary, title: "Old page 1 product"}], total: 17, limit: 16});
+    });
+
+    expect(result.current.products).toEqual([currentProduct]);
+    expect(api.getEnrichmentPage).toHaveBeenCalledExactlyOnceWith({
+        ...getSummaryPage.mock.calls[2][0],
+        delay: 1000,
+    });
+});
+
 test("finishes loading page 1 for an empty catalog", async () => {
     vi.spyOn(api, "getSummaryPage").mockResolvedValue({products: [], total: 0, limit: 16});
     const onPageChange = vi.fn();
-    const {result} = renderHook(() => useProductListing(1, onPageChange));
+    const {result} = renderHook(() => useProgressiveProducts(1, onPageChange));
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
 
@@ -71,7 +105,7 @@ test("publishes the basic list while enrichment is pending and merges by ID", as
     });
     vi.mocked(api.getEnrichmentPage).mockReturnValue(enrichment.promise);
     const onPageChange = vi.fn();
-    const {result} = renderHook(() => useProductListing(2, onPageChange));
+    const {result} = renderHook(() => useProgressiveProducts(2, onPageChange));
 
     await waitFor(() => expect(result.current.isEnriching).toBe(true));
     const basicProducts = result.current.products;
@@ -106,7 +140,7 @@ test("reports a summary failure without requesting enrichment", async () => {
     const error = new Error("Summary unavailable");
     vi.spyOn(api, "getSummaryPage").mockRejectedValue(error);
     const onPageChange = vi.fn();
-    const {result} = renderHook(() => useProductListing(1, onPageChange));
+    const {result} = renderHook(() => useProgressiveProducts(1, onPageChange));
 
     await waitFor(() => expect(result.current.error).toBe(error));
     expect(result.current.isLoading).toBe(false);
@@ -119,7 +153,7 @@ test("keeps the basic list when enrichment fails", async () => {
     vi.spyOn(api, "getSummaryPage").mockResolvedValue({products: [summary], total: 1, limit: 16});
     vi.mocked(api.getEnrichmentPage).mockRejectedValue(error);
     const onPageChange = vi.fn();
-    const {result} = renderHook(() => useProductListing(1, onPageChange));
+    const {result} = renderHook(() => useProgressiveProducts(1, onPageChange));
 
     await waitFor(() => expect(result.current.enrichmentError).toBe(error));
     expect(result.current.isEnriching).toBe(false);
@@ -132,7 +166,7 @@ test("aborts enrichment and resets the listing store on unmount", async () => {
     vi.spyOn(api, "getSummaryPage").mockResolvedValue({products: [summary], total: 1, limit: 16});
     vi.mocked(api.getEnrichmentPage).mockReturnValue(enrichment.promise);
     const onPageChange = vi.fn();
-    const {result, unmount} = renderHook(() => useProductListing(1, onPageChange));
+    const {result, unmount} = renderHook(() => useProgressiveProducts(1, onPageChange));
 
     await waitFor(() => expect(result.current.isEnriching).toBe(true));
     const {signal} = vi.mocked(api.getEnrichmentPage).mock.calls[0][0];
@@ -157,7 +191,7 @@ test("ignores enrichment from the first visit after navigating page 1 → 2 → 
         .mockResolvedValueOnce({products: [{id: 17, rating: 3}]})
         .mockResolvedValueOnce({products: [{id: 1, rating: 5}]});
     const onPageChange = vi.fn();
-    const {result, rerender} = renderHook(({page}) => useProductListing(page, onPageChange), {
+    const {result, rerender} = renderHook(({page}) => useProgressiveProducts(page, onPageChange), {
         initialProps: {page: 1},
     });
 

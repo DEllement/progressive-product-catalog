@@ -1,44 +1,10 @@
 import React from "react";
-import {Link, NavLink, Outlet, useMatch, useSearchParams} from "react-router";
-import {MAX_ENRICHMENT_DELAY_MS, parseEnrichmentDelay} from "../../../utils/enrichmentDelay.js";
+import {Link, NavLink, Outlet, useMatch} from "react-router";
+import EnrichmentDelayForm from "../../components/EnrichmentDelayForm/EnrichmentDelayForm.jsx";
 import "./AppLayout.style.scss";
 
 const catalogLogo = `${import.meta.env.BASE_URL}catalog-logo.svg`;
 const creditYear = new Date().getFullYear();
-
-function EnrichmentDelayForm() {
-    const [searchParams, setSearchParams] = useSearchParams();
-    const delay = parseEnrichmentDelay(searchParams.get("delay"));
-
-    function applyDelay(event) {
-        event.preventDefault();
-        const nextDelay = parseEnrichmentDelay(new FormData(event.currentTarget).get("delay"));
-        if (searchParams.get("delay") === String(nextDelay)) return;
-
-        const params = new URLSearchParams(searchParams);
-        params.set("delay", String(nextDelay));
-        setSearchParams(params);
-    }
-
-    return (
-        <form className="AppLayout-delay" onSubmit={applyDelay}>
-            <label>
-                Enrichment delay (ms)
-                <input
-                    key={delay}
-                    name="delay"
-                    type="number"
-                    min="0"
-                    max={MAX_ENRICHMENT_DELAY_MS}
-                    step="1"
-                    defaultValue={delay}
-                    required
-                />
-            </label>
-            <button type="submit">Apply</button>
-        </form>
-    );
-}
 
 export default function AppLayout() {
     const isListing = useMatch("/products");
