@@ -7,7 +7,7 @@ import ProductGrid from "../../components/ProductGrid/ProductGrid.jsx";
 import "./ProductListingPage.style.scss";
 
 export default function ProductListingPage() {
-    const {listing, listingSearch, retryTo} = useProductListingPageViewModel();
+    const vm = useProductListingPageViewModel();
 
     return (
         <main className="ProductListingPage">
@@ -15,28 +15,28 @@ export default function ProductListingPage() {
             <h1>Products</h1>
             <div className="ProductListingPage-status">
                 <p role="status">
-                    {listing.isLoading && "Loading products…"}
-                    {listing.isEnriching && "Loading product details…"}
+                    {vm.listing.isLoading && "Loading products…"}
+                    {vm.listing.isEnriching && "Loading product details…"}
                 </p>
                 <p role="alert">
-                    {listing.error && "Couldn’t load products."}
-                    {listing.enrichmentError && (
+                    {vm.listing.error && "Couldn’t load products."}
+                    {vm.listing.enrichmentError && (
                         <>
                             Some product details couldn’t load. You can still browse the products.{" "}
-                            <Link to={retryTo} reloadDocument>Try again</Link>
+                            <Link to={vm.retryTo} reloadDocument>Try again</Link>
                         </>
                     )}
                 </p>
             </div>
-            {!listing.error && (
+            {!vm.listing.error && (
                 <ProductGrid
-                    products={listing.products}
-                    isLoading={listing.isLoading}
-                    isEnriching={listing.isEnriching}
-                    listingSearch={listingSearch}
+                    products={vm.listing.products}
+                    isLoading={vm.listing.isLoading}
+                    isEnriching={vm.listing.isEnriching}
+                    listingSearch={vm.listingSearch}
                 />
             )}
-            <Pagination {...listing.pagination} />
+            <Pagination {...vm.listing.pagination} />
         </main>
     );
 }

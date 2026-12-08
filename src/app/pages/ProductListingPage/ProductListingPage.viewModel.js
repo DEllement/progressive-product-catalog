@@ -3,6 +3,7 @@ import {useLocation, useSearchParams} from "react-router";
 import {useProgressiveProducts} from "../../../hooks/useProgressiveProducts.js";
 import {parseEnrichmentDelay} from "../../../config/catalogConfig.js";
 
+// ADR10 (docs/ADR.md). Translate listing URL state into data inputs and navigation links.
 export function useProductListingPageViewModel() {
     // ADR1 (docs/ADR.md). The URL owns the page number so browser Back restores it.
     const [searchParams, setSearchParams] = useSearchParams();
@@ -24,5 +25,10 @@ export function useProductListingPageViewModel() {
     const retryParams = new URLSearchParams(searchParams);
     retryParams.delete("enrichmentError");
 
-    return {listing, listingSearch: search, retryTo: {search: retryParams.toString()}};
+    return {
+        listing,
+        listingSearch: search,
+        retryTo: {
+            search: retryParams.toString()
+    }};
 }

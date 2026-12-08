@@ -1,6 +1,7 @@
 import {useLocation, useParams} from "react-router";
 import {useProductDetail} from "../../../hooks/useProductDetail.js";
 
+// ADR10 (docs/ADR.md). Connect detail route state to the loader and breadcrumb.
 export function useProductDetailPageViewModel() {
     const {id} = useParams();
     const {state} = useLocation();
@@ -11,5 +12,9 @@ export function useProductDetailPageViewModel() {
         {label: "Product details"},
     ];
 
-    return {id, detail, breadcrumbs};
+    return {
+        id,
+        detail,
+        breadcrumbs
+    };
 }

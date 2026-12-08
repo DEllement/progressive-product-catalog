@@ -82,14 +82,14 @@ function ProductDetails({product}) {
 }
 
 export default function ProductDetailPage() {
-    const {id, detail, breadcrumbs} = useProductDetailPageViewModel();
+    const vm = useProductDetailPageViewModel();
 
     return (
         <main className="ProductDetailPage">
-            <Breadcrumb items={breadcrumbs} />
-            {detail.isLoading && <ProductDetailsPlaceholder />}
-            {detail.error && <p role="alert">Couldn’t load this product.</p>}
-            {detail.product && <ProductDetails key={id} product={detail.product} />}
+            <Breadcrumb items={vm.breadcrumbs} />
+            {vm.detail.isLoading && <ProductDetailsPlaceholder />}
+            {vm.detail.error && <p role="alert">Couldn’t load this product.</p>}
+            {vm.detail.product && <ProductDetails key={vm.id} product={vm.detail.product} />}
         </main>
     );
 }
