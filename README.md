@@ -1,14 +1,86 @@
-# progressive-product-catalog
+# Progressive Product Catalog
 
-## Environment configuration
+A React catalog that shows 16 products at a time. Cards show the name, price, and thumbnail first, then add rating and stock as the full product data arrives.
 
-Run `npm run env:setup` to create a local `.env` from `.env.example`. The script preserves any existing `.env`. The app also runs with the defaults below.
+## Run locally
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `VITE_DUMMYJSON_API_URL` | `https://dummyjson.com` | Base URL for product requests |
-| `VITE_DEFAULT_ENRICHMENT_DELAY_MS` | `1000` | Phase 2 delay when the URL has no valid `delay` override |
-| `VITE_MAX_ENRICHMENT_DELAY_MS` | `5000` | Maximum accepted delay, up to DummyJSON's 5,000 ms limit |
-| `VITE_PRODUCT_PAGE_SIZE` | `16` | Products and loading placeholders per page |
+Use Node.js 24.15+ (24.x) or 26+ and npm.
 
-Restart Vite after changing `.env`. These variables are public client configuration.
+```bash
+npm ci
+npm run dev
+```
+
+Open the local URL Vite prints and select **Products**. The app uses the public DummyJSON product endpoints.
+
+- **Optional configuration** — Make a copy of [`.env.example`](.env.example) and name the copy `.env`, or run `npm run env:setup` to create it for you. The defaults are 16 products per page and a 1,000 ms enrichment delay, with a 5,000 ms maximum. Restart Vite after changing the file.
+- **Try the failure path** — In the Products header, check **Simulate enrichment error** and click **Apply**. The basic cards stay visible when the warning appears. **Try again** clears the simulation and reloads the current page.
+- **Checks** — Run `npm test -- --run` and `npm run lint`.
+
+## Build and deploy
+
+```bash
+npm run build
+npm run preview
+```
+
+Vite compiles the app into static files in `dist/`. The preview command serves that build locally so you can check it before publishing.
+
+For deployment, configure a static host to run `npm ci` and `npm run build`, then publish `dist/`. Serve the app at the site root and configure an SPA fallback to `index.html` for application URLs like `/products/42`. This lets direct links and browser refreshes work while the host serves assets normally.
+
+Set any `VITE_*` overrides in the host's build environment. Vite embeds them in the client bundle, so use public values and rebuild after changing them. The browser calls DummyJSON directly, so the deployment only needs static hosting.
+
+## Architecture
+
+- **Routing** — React Router maps URLs to screens. Keeping the page number in the URL (`/products?page=2`) lets refresh and browser Back restore it.
+- **UI** — Pages and components render the grid, pagination, details, and loading or error states. They pass navigation and user input to the hooks.
+- **Data loading** — [`useProgressiveProducts`](src/hooks/useProgressiveProducts.js) coordinates the two requests, cancellation, and the merge. `useProductDetail` fetches one full product by ID so direct links work.
+- **State** — The [Zustand store](src/store/product.store.js) holds the listing state and the active product detail request separately. Each has its own request identity, result, and error state. Selectors let the UI subscribe to the values it needs.
+- **Product model** — [Product mappers](src/utils/productMappers.ts) translate API responses into the app's model. `Product` provides behavior such as applying enrichment and formatting prices.
+- **HTTP** — [`fetchClient.js`](src/api/fetchClient.js) uses native `fetch` to contact DummyJSON, checks HTTP status, and forwards the abort signal.
+
+```mermaid
+flowchart TB
+    Router["React Router"] --> Listing["Product listing page"]
+    Router --> Detail["Product detail page"]
+    Listing --> Progressive["useProgressiveProducts"]
+    Detail --> ProductDetail["useProductDetail"]
+    Progressive --> Store["Zustand product store"]
+    ProductDetail --> Store
+    Progressive --> Client["fetchClient.js"]
+    ProductDetail --> Client
+    Progressive --> Mappers["Product mappers"]
+    ProductDetail --> Mappers
+    Mappers --> Product["Product model"]
+    Client --> API["DummyJSON Products API"]
+```
+
+## How the two phases work
+
+1. **Show the basics.** Request `/products?limit=16&skip={offset}&select=title,price,thumbnail`, where `offset = (page - 1) * 16` with the default page size. Map the response and publish the cards immediately. The API's total determines when Next is available.
+2. **Enrich in the background.** Fetch full products with the same limit and offset. Index the response by ID and walk the original list, adding details to matching products. This keeps the original order, count, title, price, and thumbnail. The cards reserve space for rating and stock before either arrives. If the second request fails, the grid stays visible and the page shows a warning.
+
+```mermaid
+flowchart TD
+    Page["Page number from URL"] --> Hook["useProgressiveProducts starts a new load"]
+    Hook --> Summary["1 · Fetch summary via fetchClient"]
+    Summary --> Basic["Map and publish summary to Zustand"]
+    Basic --> Cards["Grid shows title, price, and thumbnail"]
+    Basic --> Details["2 · Fetch full products via fetchClient"]
+    Details --> Merge["Map details and merge by product ID"]
+    Merge --> Enriched["Publish enriched products to Zustand"]
+    Enriched --> Updated["Same cards show rating and stock"]
+    Details -->|On error| Warning["Keep basic cards and show a warning"]
+```
+
+### Rapid navigation
+
+Each load gets a fresh request ID (a JavaScript `Symbol`) and an `AbortController` shared by both phases. Navigating away aborts outstanding work. Even if an abandoned response arrives, the hook checks the signal and the store accepts updates only for the active request ID. In **page 1 → page 2 → page 1**, the two visits to page 1 have different IDs, so the first visit's results cannot overwrite the second.
+
+## Tradeoffs and assumptions
+
+- **Two requests per populated page.** The smaller first response gets the basics on screen sooner. A single batch for Phase 2 avoids one request per card.
+- **Offset pagination assumes stable ordering.** If the dataset changes between requests, unmatched cards keep their summary. The merge never appends extra items.
+- **The listing keeps only the current page's products.** Revisiting a page fetches it again. This keeps cancellation and state ownership simple at the cost of repeat requests.
+
+See [the architecture decisions](docs/ADR.md) for the short decision log.
