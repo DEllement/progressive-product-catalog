@@ -28,6 +28,44 @@
     background: #f4f7f6;
 }
 
+.ProductDetailPage-gallery {
+    display: grid;
+    gap: 0.75rem;
+    min-width: 0;
+}
+
+.ProductDetailPage-thumbnails {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(3.75rem, 4.5rem));
+    gap: 0.5rem;
+
+    button {
+        aspect-ratio: 1;
+        padding: 0.25rem;
+        border: 1px solid #bccac5;
+        border-radius: 0.5rem;
+        background: #f4f7f6;
+        cursor: pointer;
+
+        &[aria-pressed="true"] {
+            border-color: #006564;
+            box-shadow: inset 0 0 0 1px #006564;
+        }
+
+        &:focus-visible {
+            outline: 2px solid #006564;
+            outline-offset: 2px;
+        }
+    }
+
+    img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+    }
+}
+
 .ProductDetailPage-copy {
     display: grid;
     gap: 1rem;
