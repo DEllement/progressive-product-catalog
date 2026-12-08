@@ -1,6 +1,5 @@
 import React, {useState} from "react";
-import {useLocation, useParams} from "react-router";
-import {useProductDetail} from "../../../hooks/useProductDetail.js";
+import {useProductDetailPageViewModel} from "./ProductDetailPage.viewModel.js";
 import Breadcrumb from "../../components/Breadcrumb/Breadcrumb.jsx";
 import "./ProductDetailPage.style.scss";
 
@@ -51,12 +50,7 @@ function ProductImageGallery({product}) {
     );
 }
 
-function ProductDetails({id}) {
-    const {product, isLoading, error} = useProductDetail(id);
-
-    if (isLoading) return <ProductDetailsPlaceholder />;
-    if (error) return <p role="alert">Couldn’t load this product.</p>;
-
+function ProductDetails({product}) {
     return (
         <article className="ProductDetailPage-product">
             <ProductImageGallery product={product} />
@@ -88,17 +82,14 @@ function ProductDetails({id}) {
 }
 
 export default function ProductDetailPage() {
-    const {id} = useParams();
-    const {state} = useLocation();
+    const {id, detail, breadcrumbs} = useProductDetailPageViewModel();
 
     return (
         <main className="ProductDetailPage">
-            <Breadcrumb items={[
-                {label: "Home", to: "/"},
-                {label: "Products", to: {pathname: "/products", search: state?.listingSearch}},
-                {label: "Product details"},
-            ]} />
-            <ProductDetails key={id} id={id} />
+            <Breadcrumb items={breadcrumbs} />
+            {detail.isLoading && <ProductDetailsPlaceholder />}
+            {detail.error && <p role="alert">Couldn’t load this product.</p>}
+            {detail.product && <ProductDetails key={id} product={detail.product} />}
         </main>
     );
 }
