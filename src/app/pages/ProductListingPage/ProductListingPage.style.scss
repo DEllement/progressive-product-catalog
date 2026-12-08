@@ -10,17 +10,19 @@
         font-size: clamp(2rem, 5vw, 3.25rem);
         line-height: 1.1;
     }
-
-    > p {
-        margin: 0;
-    }
 }
 
-.ProductListingPage-loading-status {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+.ProductListingPage-status {
+    min-height: 1.5rem;
+    color: #495953;
+    line-height: 1.5rem;
+
+    p {
+        margin: 0;
+    }
+
+    [role="alert"] {
+        color: #8a3b2c;
+        font-weight: 600;
+    }
 }

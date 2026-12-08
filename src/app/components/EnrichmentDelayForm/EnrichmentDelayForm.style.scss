@@ -11,7 +11,7 @@
     justify-content: flex-end;
     font-size: 0.875rem;
 
-    input,
+    input[type="number"],
     button {
         min-height: 2rem;
         padding: 0.25rem 0.5rem;
@@ -20,7 +20,7 @@
         font: inherit;
     }
 
-    input {
+    input[type="number"] {
         width: 5.25rem;
         box-sizing: border-box;
     }

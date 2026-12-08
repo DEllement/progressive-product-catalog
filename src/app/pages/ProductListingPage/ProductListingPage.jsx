@@ -1,5 +1,5 @@
 import React, {useCallback} from "react";
-import {useLocation, useSearchParams} from "react-router";
+import {Link, useLocation, useSearchParams} from "react-router";
 import {useProgressiveProducts} from "../../../hooks/useProgressiveProducts.js";
 import {parseEnrichmentDelay} from "../../../config/catalogConfig.js";
 import Breadcrumb from "../../components/Breadcrumb/Breadcrumb.jsx";
@@ -14,6 +14,7 @@ export default function ProductListingPage() {
     const requestedPage = Number(searchParams.get("page"));
     const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
     const enrichmentDelay = parseEnrichmentDelay(searchParams.get("delay"));
+    const simulateEnrichmentError = searchParams.get("enrichmentError") === "1";
 
     const onPageChange = useCallback((nextPage, reason) => {
         setSearchParams((current) => {
@@ -23,16 +24,29 @@ export default function ProductListingPage() {
         }, {replace: reason === "correction"});
     }, [setSearchParams]);
 
-    const listing = useProgressiveProducts(page, onPageChange, enrichmentDelay);
+    const listing = useProgressiveProducts(page, onPageChange, enrichmentDelay, simulateEnrichmentError);
+    const retryParams = new URLSearchParams(searchParams);
+    retryParams.delete("enrichmentError");
 
     return (
         <main className="ProductListingPage">
             <Breadcrumb items={[{label: "Home", to: "/"}, {label: "Products"}]} />
             <h1>Products</h1>
-            <p className="ProductListingPage-loading-status" role="status">
-                {listing.isLoading && "Loading products…"}
-            </p>
-            {listing.error && <p role="alert">Couldn’t load products.</p>}
+            <div className="ProductListingPage-status">
+                <p role="status">
+                    {listing.isLoading && "Loading products…"}
+                    {listing.isEnriching && "Loading product details…"}
+                </p>
+                <p role="alert">
+                    {listing.error && "Couldn’t load products."}
+                    {listing.enrichmentError && (
+                        <>
+                            Some product details couldn’t load. You can still browse the products.{" "}
+                            <Link to={{search: retryParams.toString()}} reloadDocument>Try again</Link>
+                        </>
+                    )}
+                </p>
+            </div>
             {!listing.error && (
                 <ProductGrid
                     products={listing.products}
@@ -42,10 +56,6 @@ export default function ProductListingPage() {
                 />
             )}
             <Pagination {...listing.pagination} />
-            <p className="ProductListingPage-loading-status" role="status">
-                {listing.isEnriching && "Loading product details…"}
-            </p>
-            {listing.enrichmentError && <p role="alert">Couldn’t load additional product details.</p>}
         </main>
     );
 }

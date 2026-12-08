@@ -15,7 +15,12 @@ import {toProductEnrichment, toProductSummary} from "../utils/productMappers.ts"
 import {usePagination} from "./usePagination.js";
 
 // ADR8 (docs/ADR.md). The hook owns the request flow and the store owns listing state.
-export function useProgressiveProducts(page, onPageChange, enrichmentDelay = DEFAULT_ENRICHMENT_DELAY_MS) {
+export function useProgressiveProducts(
+    page,
+    onPageChange,
+    enrichmentDelay = DEFAULT_ENRICHMENT_DELAY_MS,
+    simulateEnrichmentError = false,
+) {
     const listingPage = useZustandProductStore(selectListingPage);
     const meta = useZustandProductStore(selectPaginationMeta);
     const products = useZustandProductStore(selectProducts);
@@ -63,6 +68,7 @@ export function useProgressiveProducts(page, onPageChange, enrichmentDelay = DEF
             try {
                 const {products} = await api.getEnrichmentPage({...options, delay: enrichmentDelay});
                 if (signal.aborted) return;
+                if (simulateEnrichmentError) throw new Error("Simulated enrichment error");
 
                 const detailsById = new Map(products.map((product) => [product.id, product]));
                 // ADR3 (docs/ADR.md). Walk the summaries to preserve card order and count.
@@ -84,7 +90,7 @@ export function useProgressiveProducts(page, onPageChange, enrichmentDelay = DEF
             controller.abort();
             activeRequest.current = null;
         };
-    }, [page, enrichmentDelay]);
+    }, [page, enrichmentDelay, simulateEnrichmentError]);
 
     useEffect(() => () => useZustandProductStore.getState().reset(), []);
 

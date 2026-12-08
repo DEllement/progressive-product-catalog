@@ -6,14 +6,20 @@ import "./EnrichmentDelayForm.style.scss";
 export default function EnrichmentDelayForm() {
     const [searchParams, setSearchParams] = useSearchParams();
     const delay = parseEnrichmentDelay(searchParams.get("delay"));
+    const simulateEnrichmentError = searchParams.get("enrichmentError") === "1";
 
     function applyDelay(event) {
         event.preventDefault();
-        const nextDelay = parseEnrichmentDelay(new FormData(event.currentTarget).get("delay"));
-        if (searchParams.get("delay") === String(nextDelay)) return;
-
+        const form = new FormData(event.currentTarget);
+        const nextDelay = parseEnrichmentDelay(form.get("delay"));
         const params = new URLSearchParams(searchParams);
         params.set("delay", String(nextDelay));
+        if (form.has("enrichmentError")) {
+            params.set("enrichmentError", "1");
+        } else {
+            params.delete("enrichmentError");
+        }
+        if (params.toString() === searchParams.toString()) return;
         setSearchParams(params);
     }
 
@@ -31,6 +37,15 @@ export default function EnrichmentDelayForm() {
                     defaultValue={delay}
                     required
                 />
+            </label>
+            <label>
+                <input
+                    key={String(simulateEnrichmentError)}
+                    type="checkbox"
+                    name="enrichmentError"
+                    defaultChecked={simulateEnrichmentError}
+                />
+                Simulate enrichment error
             </label>
             <button type="submit">Apply</button>
         </form>
