@@ -1,9 +1,16 @@
 // @vitest-environment jsdom
 
 import {act, cleanup, renderHook, waitFor} from "@testing-library/react";
-import {afterEach, expect, test, vi} from "vitest";
+import {afterEach, beforeEach, expect, test, vi} from "vitest";
 import {api} from "../api/fetchClient.js";
+import {useZustandProductStore} from "../store/product.store.js";
 import {useProductListing} from "./useProductListing.js";
+
+const summary = {id: 1, title: "Product", price: 10, thumbnail: "product.png"};
+
+beforeEach(() => {
+    vi.spyOn(api, "getEnrichmentPage").mockResolvedValue({products: []});
+});
 
 afterEach(() => {
     cleanup();
@@ -50,4 +57,118 @@ test("finishes loading page 1 for an empty catalog", async () => {
 
     expect(result.current.products).toEqual([]);
     expect(onPageChange).not.toHaveBeenCalled();
+    expect(api.getEnrichmentPage).not.toHaveBeenCalled();
+});
+
+test("publishes the basic list while enrichment is pending and merges by ID", async () => {
+    const enrichment = Promise.withResolvers();
+    const secondSummary = {...summary, id: 2, title: "Second product"};
+    const unmatchedSummary = {...summary, id: 3, title: "Unmatched product"};
+    const getSummaryPage = vi.spyOn(api, "getSummaryPage").mockResolvedValue({
+        products: [summary, secondSummary, unmatchedSummary],
+        total: 17,
+        limit: 16,
+    });
+    vi.mocked(api.getEnrichmentPage).mockReturnValue(enrichment.promise);
+    const onPageChange = vi.fn();
+    const {result} = renderHook(() => useProductListing(2, onPageChange));
+
+    await waitFor(() => expect(result.current.isEnriching).toBe(true));
+    const basicProducts = result.current.products;
+    expect(basicProducts).toEqual([summary, secondSummary, unmatchedSummary]);
+    expect(result.current.isLoading).toBe(false);
+    expect(api.getEnrichmentPage).toHaveBeenCalledExactlyOnceWith(getSummaryPage.mock.calls[0][0]);
+
+    await act(async () => {
+        enrichment.resolve({
+            products: [
+                {id: 2, rating: 3},
+                {id: 99, rating: 1},
+                {...summary, title: "Changed title", price: 20, thumbnail: "other.png", rating: 4.5},
+                {id: 2, rating: 5},
+            ],
+        });
+    });
+
+    expect(result.current.isEnriching).toBe(false);
+    expect(result.current.products).toEqual([
+        expect.objectContaining({...summary, rating: 4.5}),
+        expect.objectContaining({...secondSummary, rating: 5}),
+        unmatchedSummary,
+    ]);
+    expect(result.current.products[2]).toBe(basicProducts[2]);
+});
+
+test("reports a summary failure without requesting enrichment", async () => {
+    const error = new Error("Summary unavailable");
+    vi.spyOn(api, "getSummaryPage").mockRejectedValue(error);
+    const onPageChange = vi.fn();
+    const {result} = renderHook(() => useProductListing(1, onPageChange));
+
+    await waitFor(() => expect(result.current.error).toBe(error));
+    expect(result.current.isLoading).toBe(false);
+    expect(result.current.enrichmentError).toBeUndefined();
+    expect(api.getEnrichmentPage).not.toHaveBeenCalled();
+});
+
+test("keeps the basic list when enrichment fails", async () => {
+    const error = new Error("Enrichment unavailable");
+    vi.spyOn(api, "getSummaryPage").mockResolvedValue({products: [summary], total: 1, limit: 16});
+    vi.mocked(api.getEnrichmentPage).mockRejectedValue(error);
+    const onPageChange = vi.fn();
+    const {result} = renderHook(() => useProductListing(1, onPageChange));
+
+    await waitFor(() => expect(result.current.enrichmentError).toBe(error));
+    expect(result.current.isEnriching).toBe(false);
+    expect(result.current.error).toBeUndefined();
+    expect(result.current.products).toEqual([summary]);
+});
+
+test("aborts enrichment and resets the listing store on unmount", async () => {
+    const enrichment = Promise.withResolvers();
+    vi.spyOn(api, "getSummaryPage").mockResolvedValue({products: [summary], total: 1, limit: 16});
+    vi.mocked(api.getEnrichmentPage).mockReturnValue(enrichment.promise);
+    const onPageChange = vi.fn();
+    const {result, unmount} = renderHook(() => useProductListing(1, onPageChange));
+
+    await waitFor(() => expect(result.current.isEnriching).toBe(true));
+    const {signal} = vi.mocked(api.getEnrichmentPage).mock.calls[0][0];
+
+    unmount();
+    expect(signal.aborted).toBe(true);
+    await act(async () => {
+        enrichment.resolve({products: [{id: 1, rating: 5}]});
+    });
+    expect(useZustandProductStore.getState()).toMatchObject({page: null, products: [], meta: undefined});
+});
+
+test("ignores enrichment from the first visit after navigating page 1 → 2 → 1", async () => {
+    const abandoned = Promise.withResolvers();
+    vi.spyOn(api, "getSummaryPage").mockImplementation(async ({skip}) => ({
+        products: [{...summary, id: skip + 1}],
+        total: 17,
+        limit: 16,
+    }));
+    const getEnrichmentPage = vi.mocked(api.getEnrichmentPage)
+        .mockReturnValueOnce(abandoned.promise)
+        .mockResolvedValueOnce({products: [{id: 17, rating: 3}]})
+        .mockResolvedValueOnce({products: [{id: 1, rating: 5}]});
+    const onPageChange = vi.fn();
+    const {result, rerender} = renderHook(({page}) => useProductListing(page, onPageChange), {
+        initialProps: {page: 1},
+    });
+
+    await waitFor(() => expect(result.current.isEnriching).toBe(true));
+    const oldSignal = getEnrichmentPage.mock.calls[0][0].signal;
+    rerender({page: 2});
+    expect(oldSignal.aborted).toBe(true);
+    await waitFor(() => expect(result.current.products[0]).toMatchObject({id: 17, rating: 3}));
+
+    rerender({page: 1});
+    await waitFor(() => expect(result.current.products[0]).toMatchObject({id: 1, rating: 5}));
+    await act(async () => {
+        abandoned.resolve({products: [{id: 1, rating: 2}]});
+    });
+
+    expect(result.current.products).toEqual([expect.objectContaining({id: 1, rating: 5})]);
 });

@@ -4,6 +4,7 @@ const DUMMYJSON_API_URL = "https://dummyjson.com";
 const LIMIT_PER_PAGE = 16;
 
 async function get(path, {signal} = {}) {
+    // ADR5 (docs/ADR.md). Forward the caller's signal to native fetch.
     const response = await fetch(new URL(path, DUMMYJSON_API_URL), {signal});
     if (!response.ok) throw new ApiError(response);
     if (response.status === 204) return;

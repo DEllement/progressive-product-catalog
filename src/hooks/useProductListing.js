@@ -1,56 +1,102 @@
-import {useCallback, useEffect, useRef, useState} from "react";
+import {useCallback, useEffect, useRef} from "react";
 import {api} from "../api/fetchClient.js";
+import {useZustandProductStore} from "../store/product.store.js";
+import {
+    selectEnrichmentError,
+    selectIsEnriching,
+    selectIsSummaryLoading,
+    selectListingPage,
+    selectPaginationMeta,
+    selectProducts,
+    selectSummaryError,
+} from "../store/product.selectors.js";
+import {toProductEnrichment, toProductSummary} from "../utils/productMappers.ts";
 import {usePagination} from "./usePagination.js";
 
 const PRODUCTS_PER_PAGE = 16;
 
+// ADR8 (docs/ADR.md). The hook owns the request flow and the store owns listing state.
 export function useProductListing(page, onPageChange) {
-    const [result, setResult] = useState(null);
-    const [meta, setMeta] = useState();
+    const listingPage = useZustandProductStore(selectListingPage);
+    const meta = useZustandProductStore(selectPaginationMeta);
+    const products = useZustandProductStore(selectProducts);
+    const isLoading = useZustandProductStore(selectIsSummaryLoading);
+    const error = useZustandProductStore(selectSummaryError);
+    const isEnriching = useZustandProductStore(selectIsEnriching);
+    const enrichmentError = useZustandProductStore(selectEnrichmentError);
     const activeRequest = useRef(null);
     const cancelLoading = useCallback(() => {
         activeRequest.current?.abort();
     }, []);
     const pagination = usePagination(page, meta, onPageChange, cancelLoading);
 
-    if (result && result.page !== page) setResult(null);
-
     useEffect(() => {
+        // ADR6 (docs/ADR.md). Both phases share one controller for this page load.
         const controller = new AbortController();
-        activeRequest.current = controller;
-        const skip = (page - 1) * PRODUCTS_PER_PAGE;
-        api.getSummaryPage({
+        const {signal} = controller;
+        const {startPage, showSummary, showEnrichment, showSummaryError, showEnrichmentError} =
+            useZustandProductStore.getState();
+        const requestId = startPage(page);
+        const options = {
             limit: PRODUCTS_PER_PAGE,
-            skip,
-            signal: controller.signal,
-        }).then((res) => {
-            if (controller.signal.aborted) return;
+            skip: (page - 1) * PRODUCTS_PER_PAGE,
+            signal,
+        };
+        activeRequest.current = controller;
 
-            const {products, total, limit} = res;
+        async function loadProducts() {
+            let summaries;
+            try {
+                const {products, total, limit} = await api.getSummaryPage(options);
+                if (signal.aborted) return;
 
-            setMeta({total, limit});
+                summaries = products.map(toProductSummary);
+                // ADR2 (docs/ADR.md). Publish the basic cards before requesting details.
+                showSummary(requestId, {products: summaries, total, limit});
+            } catch (error) {
+                if (!signal.aborted) showSummaryError(requestId, error);
+                return;
+            }
 
-            setResult({
-                page,
-                products: products.map(({id, title, price, thumbnail}) => ({id, title, price, thumbnail})),
-            });
-        }).catch((error) => {
-            if (!controller.signal.aborted)
-                setResult({page, error});
-        });
+            if (signal.aborted || summaries.length === 0) return;
+
+            // ADR3 (docs/ADR.md). Request full products with the same limit and offset.
+            try {
+                const {products} = await api.getEnrichmentPage(options);
+                if (signal.aborted) return;
+
+                const detailsById = new Map(products.map((product) => [product.id, product]));
+                // ADR3 (docs/ADR.md). Walk the summaries to preserve card order and count.
+                const enrichedProducts = summaries.map((summary) => {
+                    const details = detailsById.get(summary.id);
+                    return details ? summary.enrich(toProductEnrichment(details)) : summary;
+                });
+                showEnrichment(requestId, enrichedProducts);
+            } catch (error) {
+                // ADR4 (docs/ADR.md). An enrichment error leaves the summary cards visible.
+                if (!signal.aborted) showEnrichmentError(requestId, error);
+            }
+        }
+
+        void loadProducts();
 
         return () => {
+            // ADR6 (docs/ADR.md). Cleanup also covers browser Back and leaving the listing.
             controller.abort();
             activeRequest.current = null;
         };
     }, [page]);
 
-    const currentResult = result?.page === page ? result : null;
+    useEffect(() => () => useZustandProductStore.getState().reset(), []);
+
+    const current = listingPage === page;
 
     return {
         pagination,
-        products: currentResult?.products ?? [],
-        isLoading: currentResult === null,
-        error: currentResult?.error,
+        products: current ? products : [],
+        isLoading: !current || isLoading,
+        error: current ? error : undefined,
+        isEnriching: current && isEnriching,
+        enrichmentError: current ? enrichmentError : undefined,
     };
 }

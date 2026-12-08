@@ -5,6 +5,7 @@ import Pagination from "../components/Pagination/Pagination.jsx";
 import ProductGrid from "../components/ProductGrid/ProductGrid.jsx";
 
 export default function ProductListingPage() {
+    // ADR1 (docs/ADR.md). The URL owns the page number so browser Back restores it.
     const [searchParams, setSearchParams] = useSearchParams();
     const requestedPage = Number(searchParams.get("page"));
     const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
@@ -17,7 +18,8 @@ export default function ProductListingPage() {
         }, {replace: reason === "correction"});
     }, [setSearchParams]);
 
-    const {pagination, products, isLoading, error} = useProductListing(page, onPageChange);
+    const {pagination, products, isLoading, error, isEnriching, enrichmentError} =
+        useProductListing(page, onPageChange);
 
     return (
         <main>
@@ -26,6 +28,8 @@ export default function ProductListingPage() {
             {error && <p role="alert">Couldn’t load products.</p>}
             {!isLoading && !error && <ProductGrid products={products} />}
             <Pagination {...pagination} />
+            {isEnriching && <p role="status">Loading product details…</p>}
+            {enrichmentError && <p role="alert">Couldn’t load additional product details.</p>}
         </main>
     );
 }

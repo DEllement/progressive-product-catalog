@@ -6,3 +6,9 @@
         object-fit: contain;
     }
 }
+
+.Product-card-rating {
+    line-height: 1.5;
+    // ADR3 (docs/ADR.md). Reserve the rating row before enrichment arrives.
+    min-height: 1.5em;
+}

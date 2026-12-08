@@ -2,8 +2,9 @@ import React from "react";
 import {Link} from "react-router";
 import "./ProductCard.style.scss";
 
+/** @param {{product: import("../../../models/Product.js").Product}} props */
 export default function ProductCard({product}) {
-    const {id, title, price, thumbnail} = product;
+    const {id, title, price, thumbnail, rating} = product;
 
     return (
         <article className="Product-card">
@@ -12,6 +13,7 @@ export default function ProductCard({product}) {
                 <h2>{title}</h2>
             </Link>
             <p>{price}</p>
+            <p className="Product-card-rating">{Number.isFinite(rating) ? `Rating: ${rating} / 5` : ""}</p>
         </article>
     );
 }
