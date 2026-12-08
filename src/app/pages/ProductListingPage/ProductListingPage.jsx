@@ -1,8 +1,9 @@
 import React, {useCallback} from "react";
 import {useSearchParams} from "react-router";
-import {useProductListing} from "../../hooks/useProductListing.js";
-import Pagination from "../components/Pagination/Pagination.jsx";
-import ProductGrid from "../components/ProductGrid/ProductGrid.jsx";
+import {useProductListing} from "../../../hooks/useProductListing.js";
+import Pagination from "../../components/Pagination/Pagination.jsx";
+import ProductGrid from "../../components/ProductGrid/ProductGrid.jsx";
+import "./ProductListingPage.style.scss";
 
 export default function ProductListingPage() {
     // ADR1 (docs/ADR.md). The URL owns the page number so browser Back restores it.
@@ -22,13 +23,15 @@ export default function ProductListingPage() {
         useProductListing(page, onPageChange);
 
     return (
-        <main>
+        <main className="ProductListingPage">
             <h1>Products</h1>
             {isLoading && <p role="status">Loading products…</p>}
             {error && <p role="alert">Couldn’t load products.</p>}
-            {!isLoading && !error && <ProductGrid products={products} />}
+            {!isLoading && !error && <ProductGrid products={products} isEnriching={isEnriching} />}
             <Pagination {...pagination} />
-            {isEnriching && <p role="status">Loading product details…</p>}
+            <p className="ProductListingPage-enrichment-status" role="status">
+                {isEnriching && "Loading product details…"}
+            </p>
             {enrichmentError && <p role="alert">Couldn’t load additional product details.</p>}
         </main>
     );

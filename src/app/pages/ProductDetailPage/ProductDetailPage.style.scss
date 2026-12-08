@@ -1,0 +1,84 @@
+.ProductDetailPage {
+    max-width: 70rem;
+    margin-inline: auto;
+    padding: clamp(1rem, 4vw, 3rem);
+}
+
+.ProductDetailPage-product {
+    display: grid;
+    gap: clamp(1.5rem, 5vw, 4rem);
+    align-items: start;
+
+    @media (min-width: 48rem) {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+}
+
+.ProductDetailPage-image {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: contain;
+    border-radius: 1rem;
+    background: #f3f5f4;
+}
+
+.ProductDetailPage-copy {
+    min-width: 0;
+    line-height: 1.5;
+
+    h1 {
+        margin: 0;
+        font-size: clamp(2rem, 5vw, 3.25rem);
+        line-height: 1.1;
+    }
+
+    dl {
+        display: grid;
+        grid-template-columns: max-content minmax(0, 1fr);
+        gap: 0.5rem 1.5rem;
+    }
+
+    dt {
+        font-weight: 600;
+    }
+
+    dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+}
+
+.ProductDetailPage-loading-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.ProductDetailPage-placeholder {
+    background: var(--loading-placeholder-color);
+    animation: var(--loading-placeholder-animation);
+}
+
+.ProductDetailPage-placeholder-copy {
+    display: grid;
+    gap: 0.75rem;
+
+    > div {
+        height: 1rem;
+        border-radius: 0.25rem;
+    }
+
+    > .ProductDetailPage-placeholder-title {
+        width: 85%;
+        height: clamp(2rem, 5vw, 3.25rem);
+        margin-bottom: 0.75rem;
+    }
+
+    > .ProductDetailPage-placeholder-short {
+        width: 55%;
+    }
+}

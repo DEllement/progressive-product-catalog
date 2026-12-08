@@ -14,6 +14,7 @@ import {toProductEnrichment, toProductSummary} from "../utils/productMappers.ts"
 import {usePagination} from "./usePagination.js";
 
 const PRODUCTS_PER_PAGE = 16;
+const ENRICHMENT_DELAY_MS = 1000;
 
 // ADR8 (docs/ADR.md). The hook owns the request flow and the store owns listing state.
 export function useProductListing(page, onPageChange) {
@@ -62,7 +63,7 @@ export function useProductListing(page, onPageChange) {
 
             // ADR3 (docs/ADR.md). Request full products with the same limit and offset.
             try {
-                const {products} = await api.getEnrichmentPage(options);
+                const {products} = await api.getEnrichmentPage({...options, delay: ENRICHMENT_DELAY_MS});
                 if (signal.aborted) return;
 
                 const detailsById = new Map(products.map((product) => [product.id, product]));

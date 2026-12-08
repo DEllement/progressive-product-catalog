@@ -14,8 +14,11 @@ async function get(path, {signal} = {}) {
 export const api = {
     getSummaryPage: ({limit = LIMIT_PER_PAGE, skip = 0, signal} = {}) =>
         get(`/products?${new URLSearchParams({limit, skip, select: "title,price,thumbnail"})}`, {signal}),
-    getEnrichmentPage: ({limit = LIMIT_PER_PAGE, skip = 0, signal} = {}) =>
-        get(`/products?${new URLSearchParams({limit, skip})}`, {signal}),
+    getEnrichmentPage: ({limit = LIMIT_PER_PAGE, skip = 0, signal, delay = 0} = {}) => {
+        const params = new URLSearchParams({limit, skip});
+        if (delay > 0) params.set("delay", String(delay));
+        return get(`/products?${params}`, {signal});
+    },
     getProductById: (id, {signal} = {}) =>
         get(`/products/${encodeURIComponent(id)}`, {signal}),
 };

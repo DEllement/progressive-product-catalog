@@ -5,7 +5,7 @@ import {act, cleanup, render, screen} from "@testing-library/react";
 import {createMemoryRouter} from "react-router";
 import {RouterProvider} from "react-router/dom";
 import {afterEach, expect, test, vi} from "vitest";
-import {api} from "../../api/fetchClient.js";
+import {api} from "../../../api/fetchClient.js";
 import ProductDetailPage from "./ProductDetailPage.jsx";
 
 const dto = {
@@ -41,8 +41,12 @@ test("renders a direct visit from a single full-product response", async () => {
     renderDetail(["/products/42"]);
 
     expect(screen.getByRole("status").textContent).toBe("Loading product…");
+    const page = screen.getByRole("main");
+    expect(page.querySelector(".ProductDetailPage-image.ProductDetailPage-placeholder")).toBeTruthy();
+    expect(page.querySelectorAll(".ProductDetailPage-placeholder-copy > div")).toHaveLength(4);
     await act(async () => request.resolve(dto));
 
+    expect(page.querySelector(".ProductDetailPage-placeholder")).toBeNull();
     expect(screen.getByRole("heading", {name: dto.title})).toBeTruthy();
     expect(screen.getByText(dto.description)).toBeTruthy();
     expect(screen.getByRole("img", {name: dto.title}).getAttribute("src")).toBe(dto.images[0]);

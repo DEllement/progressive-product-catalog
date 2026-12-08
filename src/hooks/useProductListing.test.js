@@ -77,7 +77,10 @@ test("publishes the basic list while enrichment is pending and merges by ID", as
     const basicProducts = result.current.products;
     expect(basicProducts).toEqual([summary, secondSummary, unmatchedSummary]);
     expect(result.current.isLoading).toBe(false);
-    expect(api.getEnrichmentPage).toHaveBeenCalledExactlyOnceWith(getSummaryPage.mock.calls[0][0]);
+    expect(api.getEnrichmentPage).toHaveBeenCalledExactlyOnceWith({
+        ...getSummaryPage.mock.calls[0][0],
+        delay: 1000,
+    });
 
     await act(async () => {
         enrichment.resolve({

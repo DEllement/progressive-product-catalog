@@ -1,0 +1,26 @@
+.ProductListingPage {
+    display: grid;
+    gap: 1.5rem;
+    max-width: 76rem;
+    margin-inline: auto;
+    padding: clamp(1rem, 4vw, 3rem);
+
+    > h1 {
+        margin: 0;
+        font-size: clamp(2rem, 5vw, 3.25rem);
+        line-height: 1.1;
+    }
+
+    > p {
+        margin: 0;
+    }
+}
+
+.ProductListingPage-enrichment-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
