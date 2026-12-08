@@ -10,14 +10,14 @@ import {
     selectProducts,
     selectSummaryError,
 } from "../store/product.selectors.js";
+import {DEFAULT_ENRICHMENT_DELAY_MS} from "../utils/enrichmentDelay.js";
 import {toProductEnrichment, toProductSummary} from "../utils/productMappers.ts";
 import {usePagination} from "./usePagination.js";
 
 const PRODUCTS_PER_PAGE = 16;
-const ENRICHMENT_DELAY_MS = 1000;
 
 // ADR8 (docs/ADR.md). The hook owns the request flow and the store owns listing state.
-export function useProductListing(page, onPageChange) {
+export function useProductListing(page, onPageChange, enrichmentDelay = DEFAULT_ENRICHMENT_DELAY_MS) {
     const listingPage = useZustandProductStore(selectListingPage);
     const meta = useZustandProductStore(selectPaginationMeta);
     const products = useZustandProductStore(selectProducts);
@@ -63,7 +63,7 @@ export function useProductListing(page, onPageChange) {
 
             // ADR3 (docs/ADR.md). Request full products with the same limit and offset.
             try {
-                const {products} = await api.getEnrichmentPage({...options, delay: ENRICHMENT_DELAY_MS});
+                const {products} = await api.getEnrichmentPage({...options, delay: enrichmentDelay});
                 if (signal.aborted) return;
 
                 const detailsById = new Map(products.map((product) => [product.id, product]));
@@ -86,7 +86,7 @@ export function useProductListing(page, onPageChange) {
             controller.abort();
             activeRequest.current = null;
         };
-    }, [page]);
+    }, [page, enrichmentDelay]);
 
     useEffect(() => () => useZustandProductStore.getState().reset(), []);
 

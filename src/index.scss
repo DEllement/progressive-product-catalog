@@ -1,6 +1,7 @@
 :root {
+  scrollbar-gutter: stable;
   --loading-placeholder-color: #b6c4c0;
-  --loading-placeholder-animation: loading-placeholder-pulse 1.25s ease-in-out infinite;
+  --loading-placeholder-animation: loading-placeholder-fade 1.4s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -9,9 +10,9 @@
   }
 }
 
-@keyframes loading-placeholder-pulse {
+@keyframes loading-placeholder-fade {
   0%, 100% {
-    opacity: 0.45;
+    opacity: 0;
   }
 
   50% {

@@ -1,0 +1,25 @@
+.Breadcrumb {
+    min-height: 1.5rem;
+    color: #495953;
+    font-size: 0.875rem;
+    line-height: 1.5rem;
+
+    ol {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    a {
+        color: #006564;
+        text-underline-offset: 0.15em;
+    }
+
+    span {
+        margin-inline-end: 0.5rem;
+    }
+}

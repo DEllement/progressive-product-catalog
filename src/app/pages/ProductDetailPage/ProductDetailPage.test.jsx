@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 
 import React from "react";
-import {act, cleanup, render, screen} from "@testing-library/react";
+import {act, cleanup, fireEvent, render, screen, within} from "@testing-library/react";
 import {createMemoryRouter} from "react-router";
 import {RouterProvider} from "react-router/dom";
 import {afterEach, expect, test, vi} from "vitest";
 import {api} from "../../../api/fetchClient.js";
+import AppLayout from "../../layouts/AppLayout/AppLayout.jsx";
+import ProductListingPage from "../ProductListingPage/ProductListingPage.jsx";
 import ProductDetailPage from "./ProductDetailPage.jsx";
 
 const dto = {
@@ -18,10 +20,15 @@ const dto = {
     stock: 0,
 };
 
-function renderDetail(initialEntries) {
+function renderCatalog(initialEntries, listing = <h1>Products</h1>) {
     const router = createMemoryRouter([
-        {path: "/products", element: <h1>Products</h1>},
-        {path: "/products/:id", Component: ProductDetailPage},
+        {
+            Component: AppLayout,
+            children: [
+                {path: "/products", element: listing},
+                {path: "/products/:id", Component: ProductDetailPage},
+            ],
+        },
     ], {initialEntries});
 
     render(<RouterProvider router={router} />);
@@ -38,8 +45,16 @@ test("renders a direct visit from a single full-product response", async () => {
     const getProduct = vi.spyOn(api, "getProductById").mockReturnValue(request.promise);
     const getSummary = vi.spyOn(api, "getSummaryPage");
     const getEnrichment = vi.spyOn(api, "getEnrichmentPage");
-    renderDetail(["/products/42"]);
+    renderCatalog(["/products/42"]);
 
+    const breadcrumb = within(screen.getByRole("navigation", {name: "Breadcrumb"}));
+    expect(breadcrumb.getByRole("link", {name: "Products"}).getAttribute("href")).toBe("/products");
+    const header = within(screen.getByRole("banner"));
+    const footer = within(screen.getByRole("contentinfo"));
+    expect(header.getByRole("link", {name: "Progressive Product Catalog"}).getAttribute("href")).toBe("/");
+    expect(footer.getByRole("link", {name: "Progressive Product Catalog"}).getAttribute("href")).toBe("/");
+    expect(footer.getByRole("link", {name: "DummyJSON"})).toBeTruthy();
+    expect(footer.getByText(`Created by ${new Date().getFullYear()} @Dany Ellement`)).toBeTruthy();
     expect(screen.getByRole("status").textContent).toBe("Loading product…");
     const page = screen.getByRole("main");
     expect(page.querySelector(".ProductDetailPage-image.ProductDetailPage-placeholder")).toBeTruthy();
@@ -50,7 +65,8 @@ test("renders a direct visit from a single full-product response", async () => {
     expect(screen.getByRole("heading", {name: dto.title})).toBeTruthy();
     expect(screen.getByText(dto.description)).toBeTruthy();
     expect(screen.getByRole("img", {name: dto.title}).getAttribute("src")).toBe(dto.images[0]);
-    expect(screen.getByText("0")).toBeTruthy();
+    expect(screen.getByText("$70.00")).toBeTruthy();
+    expect(screen.getByText("Out of stock")).toBeTruthy();
     expect(getProduct).toHaveBeenCalledExactlyOnceWith("42", {signal: expect.any(AbortSignal)});
     expect(getSummary).not.toHaveBeenCalled();
     expect(getEnrichment).not.toHaveBeenCalled();
@@ -58,7 +74,7 @@ test("renders a direct visit from a single full-product response", async () => {
 
 test("shows an error when the full product request fails", async () => {
     vi.spyOn(api, "getProductById").mockRejectedValue(new Error("Unavailable"));
-    renderDetail(["/products/42"]);
+    renderCatalog(["/products/42"]);
 
     expect((await screen.findByRole("alert")).textContent).toBe("Couldn’t load this product.");
 });
@@ -69,7 +85,7 @@ test("cancels a replaced detail request and keeps the listing page in history", 
     const getProduct = vi.spyOn(api, "getProductById")
         .mockReturnValueOnce(firstRequest.promise)
         .mockReturnValueOnce(nextRequest.promise);
-    const router = renderDetail(["/products?page=2", "/products/42"]);
+    const router = renderCatalog(["/products?page=2", "/products/42"]);
     const firstSignal = getProduct.mock.calls[0][1].signal;
 
     await act(async () => router.navigate("/products/43"));
@@ -83,4 +99,28 @@ test("cancels a replaced detail request and keeps the listing page in history", 
     expect(getProduct.mock.calls[1][1].signal.aborted).toBe(true);
     expect(router.state.location.search).toBe("?page=2");
     expect(screen.getByRole("heading", {name: "Products"})).toBeTruthy();
+});
+
+test("the detail breadcrumb returns to the listing page opened by the shopper", async () => {
+    vi.spyOn(api, "getSummaryPage").mockResolvedValue({
+        products: [{id: dto.id, title: dto.title, price: dto.price, thumbnail: dto.images[0]}],
+        total: 32,
+        limit: 16,
+    });
+    vi.spyOn(api, "getEnrichmentPage").mockResolvedValue({products: [dto]});
+    vi.spyOn(api, "getProductById").mockResolvedValue(dto);
+    const router = renderCatalog(["/products?page=2"], <ProductListingPage />);
+    const cardLink = await screen.findByRole("link", {name: dto.title});
+    const listingBreadcrumb = within(screen.getByRole("navigation", {name: "Breadcrumb"}));
+    expect(listingBreadcrumb.getByRole("link", {name: "Home"}).getAttribute("href")).toBe("/");
+    expect(listingBreadcrumb.getByRole("listitem", {current: "page"}).textContent).toBe("/Products");
+
+    await act(async () => fireEvent.click(cardLink));
+    const breadcrumb = within(screen.getByRole("navigation", {name: "Breadcrumb"}));
+    const listingLink = breadcrumb.getByRole("link", {name: "Products"});
+    expect(listingLink.getAttribute("href")).toBe("/products?page=2");
+
+    await act(async () => fireEvent.click(listingLink));
+    expect(router.state.location).toMatchObject({pathname: "/products", search: "?page=2"});
+    expect(screen.getByRole("heading", {name: "Products", level: 1})).toBeTruthy();
 });

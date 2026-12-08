@@ -18,6 +18,7 @@ test("fills the reserved rows when the same card becomes enriched", () => {
     const details = card.querySelector(".Product-card-details");
 
     expect(screen.getByRole("link", {name: summary.title}).getAttribute("href")).toBe("/products/1");
+    expect(screen.getByText("$10.00")).toBeTruthy();
     expect(details.children).toHaveLength(2);
     expect(details.dataset.enriching).toBe("true");
     expect(details.textContent).toBe("");
