@@ -15,7 +15,7 @@ Open the local URL Vite prints and select **Products**. The app uses the public 
 
 - **Optional configuration** — Make a copy of [`.env.example`](.env.example) and name the copy `.env`, or run `npm run env:setup` to create it for you. The defaults are 16 products per page and a 1,000 ms enrichment delay, with a 5,000 ms maximum. Restart Vite after changing the file.
 - **Try the failure path** — In the Products header, check **Simulate enrichment error** and click **Apply**. The basic cards stay visible when the warning appears. **Try again** clears the simulation and reloads the current page.
-- **Checks** — Run `npm test -- --run` and `npm run lint`.
+- **Checks** — Run `npm test -- --run`, `npm run lint`, and `npm run typecheck`.
 
 ## Build and deploy
 
@@ -34,10 +34,12 @@ Set any `VITE_*` overrides in the host's build environment. Vite embeds them in 
 
 - **Routing** — React Router maps URLs to screens. Keeping the page number in the URL (`/products?page=2`) lets refresh and browser Back restore it.
 - **UI** — Pages and components render the grid, pagination, details, and loading or error states. They pass navigation and user input to the hooks.
-- **Data loading** — [`useProgressiveProducts`](src/hooks/useProgressiveProducts.js) coordinates the two requests, cancellation, and the merge. `useProductDetail` fetches one full product by ID so direct links work.
+- **Data loading** — [`useProgressiveProducts`](src/hooks/useProgressiveProducts.js) coordinates the two requests, cancellation, and the merge so rendering components can focus on the UI. `useProductDetail` fetches one full product by ID so direct links work.
 - **State** — The [Zustand store](src/store/product.store.js) holds the listing state and the active product detail request separately. Each has its own request identity, result, and error state. Selectors let the UI subscribe to the values it needs.
 - **Product model** — [Product mappers](src/utils/productMappers.ts) translate API responses into the app's model. `Product` provides behavior such as applying enrichment and formatting prices.
 - **HTTP** — [`fetchClient.js`](src/api/fetchClient.js) uses native `fetch` to contact DummyJSON, checks HTTP status, and forwards the abort signal.
+
+The React UI and hooks use JavaScript. TypeScript defines the API response types and the internal `Product` model, and checks how the mappers convert between them. Run `npm run typecheck` to check those contracts. The types describe the expected API data at compile time, so live responses can still differ from that contract.
 
 ```mermaid
 flowchart TB
@@ -45,7 +47,7 @@ flowchart TB
     Router --> Detail["Product detail page"]
     Listing --> Progressive["useProgressiveProducts"]
     Detail --> ProductDetail["useProductDetail"]
-    Progressive --> Store["Zustand product store"]
+    Progressive --> Store["Product Store"]
     ProductDetail --> Store
     Progressive --> Client["fetchClient.js"]
     ProductDetail --> Client
@@ -55,20 +57,43 @@ flowchart TB
     Client --> API["DummyJSON Products API"]
 ```
 
+## Project structure
+
+```text
+src/
+├── app/
+│   ├── routes.js     React Router route definitions
+│   ├── pages/        Home, product listing, and product details
+│   ├── layouts/      Shared header, footer, and page shell
+│   └── components/   Reusable UI such as cards, the grid, and pagination
+├── hooks/            Listing and detail loading, plus pagination
+├── store/            Zustand state, actions, and selectors
+├── api/              Native fetch client, API response types, and HTTP errors
+├── models/           Product model and loading status definitions
+├── utils/            Product mappers and object helpers
+└── config/           Environment values and catalog defaults
+docs/                 Architecture decision log
+scripts/              Local environment setup
+```
+
+Pages and reusable components have their own folders with their SCSS files. Tests live alongside the code they cover.
+
 ## How the two phases work
 
 1. **Show the basics.** Request `/products?limit=16&skip={offset}&select=title,price,thumbnail`, where `offset = (page - 1) * 16` with the default page size. Map the response and publish the cards immediately. The API's total determines when Next is available.
 2. **Enrich in the background.** Fetch full products with the same limit and offset. Index the response by ID and walk the original list, adding details to matching products. This keeps the original order, count, title, price, and thumbnail. The cards reserve space for rating and stock before either arrives. If the second request fails, the grid stays visible and the page shows a warning.
 
+The listing store tracks the active page, request ID, products, and pagination metadata. Each phase has its own `idle`, `loading`, `success`, or `error` status and error value. A failed or empty summary leaves enrichment idle.
+
 ```mermaid
 flowchart TD
     Page["Page number from URL"] --> Hook["useProgressiveProducts starts a new load"]
     Hook --> Summary["1 · Fetch summary via fetchClient"]
-    Summary --> Basic["Map and publish summary to Zustand"]
+    Summary --> Basic["Map and publish summary to Product Store"]
     Basic --> Cards["Grid shows title, price, and thumbnail"]
     Basic --> Details["2 · Fetch full products via fetchClient"]
     Details --> Merge["Map details and merge by product ID"]
-    Merge --> Enriched["Publish enriched products to Zustand"]
+    Merge --> Enriched["Publish enriched products to Product Store"]
     Enriched --> Updated["Same cards show rating and stock"]
     Details -->|On error| Warning["Keep basic cards and show a warning"]
 ```
@@ -83,4 +108,4 @@ Each load gets a fresh request ID (a JavaScript `Symbol`) and an `AbortControlle
 - **Offset pagination assumes stable ordering.** If the dataset changes between requests, unmatched cards keep their summary. The merge never appends extra items.
 - **The listing keeps only the current page's products.** Revisiting a page fetches it again. This keeps cancellation and state ownership simple at the cost of repeat requests.
 
-See [the architecture decisions](docs/ADR.md) for the short decision log.
+See the [architecture decisions](docs/ADR.md) and [acceptance criteria](docs/Acceptance%20Criteria.md) for more detail.
