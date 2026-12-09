@@ -19,6 +19,7 @@ test("keeps the cards visible and links to retry when enrichment fails", () => {
             pagination: {page: 2},
             enrichmentError: new Error("Unavailable"),
         },
+        breadcrumbs: [{label: "Home", to: "/"}, {label: "Products"}],
         listingSearch: "?page=2&delay=3000&enrichmentError=1",
         retryTo: {search: "page=2&delay=3000"},
     });

@@ -11,7 +11,7 @@ export default function ProductListingPage() {
 
     return (
         <main className="ProductListingPage">
-            <Breadcrumb items={[{label: "Home", to: "/"}, {label: "Products"}]} />
+            <Breadcrumb items={vm.breadcrumbs} />
             <h1>Products</h1>
             <div className="ProductListingPage-status">
                 <p role="status">

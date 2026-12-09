@@ -29,6 +29,7 @@ test("passes route settings to the loader and clears simulation from the retry U
     expect(useProgressiveProducts).toHaveBeenLastCalledWith(2, expect.any(Function), 3000, true);
     expect(result.current.viewModel).toEqual({
         listing,
+        breadcrumbs: [{label: "Home", to: "/"}, {label: "Products"}],
         listingSearch: "?page=2&delay=3000&enrichmentError=1",
         retryTo: {search: "page=2&delay=3000"},
     });

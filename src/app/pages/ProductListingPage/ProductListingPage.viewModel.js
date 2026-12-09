@@ -27,6 +27,7 @@ export function useProductListingPageViewModel() {
 
     return {
         listing,
+        breadcrumbs: [{label: "Home", to: "/"}, {label: "Products"}],
         listingSearch: search,
         retryTo: {
             search: retryParams.toString()
