@@ -43,8 +43,8 @@ afterEach(() => {
 test("renders a direct visit from a single full-product response", async () => {
     const request = Promise.withResolvers();
     const getProduct = vi.spyOn(api, "getProductById").mockReturnValue(request.promise);
-    const getSummary = vi.spyOn(api, "getSummaryPage");
-    const getEnrichment = vi.spyOn(api, "getEnrichmentPage");
+    const getSummary = vi.spyOn(api, "getProductsSummaries");
+    const getEnrichment = vi.spyOn(api, "getProducts");
     renderCatalog(["/products/42"]);
 
     const breadcrumb = within(screen.getByRole("navigation", {name: "Breadcrumb"}));
@@ -102,12 +102,12 @@ test("cancels a replaced detail request and keeps the listing page in history", 
 });
 
 test("the detail breadcrumb returns to the listing page opened by the shopper", async () => {
-    vi.spyOn(api, "getSummaryPage").mockResolvedValue({
+    vi.spyOn(api, "getProductsSummaries").mockResolvedValue({
         products: [{id: dto.id, title: dto.title, price: dto.price, thumbnail: dto.images[0]}],
         total: 32,
         limit: 16,
     });
-    vi.spyOn(api, "getEnrichmentPage").mockResolvedValue({products: [dto]});
+    vi.spyOn(api, "getProducts").mockResolvedValue({products: [dto]});
     vi.spyOn(api, "getProductById").mockResolvedValue(dto);
     const router = renderCatalog(["/products?page=2"], <ProductListingPage />);
     const cardLink = await screen.findByRole("link", {name: dto.title});

@@ -15,5 +15,3 @@ export function toProductEnrichment(product: ProductDto): ProductEnrichment {
 export function toFullProduct(product: ProductDto): Product {
     return toProductSummary(product).enrich(toProductEnrichment(product));
 }
-
-

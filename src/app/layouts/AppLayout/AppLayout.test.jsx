@@ -17,9 +17,9 @@ afterEach(() => {
 test("applies an enrichment delay through the URL without changing the listing page", async () => {
     const product = {id: 17, title: "Product", price: 10, thumbnail: "product.png"};
     const pending = Promise.withResolvers();
-    const getSummary = vi.spyOn(api, "getSummaryPage")
+    const getSummary = vi.spyOn(api, "getProductsSummaries")
         .mockResolvedValue({products: [product], total: 32, limit: 16});
-    const getEnrichment = vi.spyOn(api, "getEnrichmentPage")
+    const getEnrichment = vi.spyOn(api, "getProducts")
         .mockReturnValueOnce(pending.promise)
         .mockResolvedValue({products: [{...product, rating: 4}]});
     const router = createMemoryRouter([

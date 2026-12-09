@@ -50,7 +50,7 @@ export function useProgressiveProducts(
         async function loadProducts() {
             let summaries;
             try {
-                const {products, total, limit} = await api.getSummaryPage(options);
+                const {products, total, limit} = await api.getProductsSummaries(options);
                 if (signal.aborted) return;
 
                 summaries = products.map(toProductSummary);
@@ -65,7 +65,7 @@ export function useProgressiveProducts(
 
             // ADR3 (docs/ADR.md). Request full products with the same limit and offset.
             try {
-                const {products} = await api.getEnrichmentPage({...options, delay: enrichmentDelay});
+                const {products} = await api.getProducts({...options, delay: enrichmentDelay});
                 if (signal.aborted) return;
                 if (simulateEnrichmentError) throw new Error("Simulated enrichment error");
 
