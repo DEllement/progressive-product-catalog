@@ -29,10 +29,11 @@ export function useProgressiveProducts(
     const isEnriching = useProductStore(selectIsEnriching);
     const enrichmentError = useProductStore(selectEnrichmentError);
     const activeRequest = useRef(null);
-    const cancelLoading = useCallback(() => {
+    const changePage = useCallback((...args) => {
         activeRequest.current?.abort();
-    }, []);
-    const pagination = usePagination(page, meta, onPageChange, cancelLoading);
+        onPageChange(...args);
+    }, [onPageChange]);
+    const pagination = usePagination(page, meta, changePage);
 
     useEffect(() => {
         // ADR6 (docs/ADR.md). Both phases share one controller for this page load.

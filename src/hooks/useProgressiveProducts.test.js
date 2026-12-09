@@ -17,13 +17,15 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
-test("requests a page correction from the returned product count", async () => {
+test("aborts the active request before reporting an out-of-range page correction", async () => {
     const getProductsSummaries = vi.spyOn(api, "getProductsSummaries").mockResolvedValue({
         products: [],
         total: 17,
         limit: 16,
     });
-    const onPageChange = vi.fn();
+    const onPageChange = vi.fn(() => {
+        expect(getProductsSummaries.mock.calls[0][0].signal.aborted).toBe(true);
+    });
     renderHook(() => useProgressiveProducts(3, onPageChange));
 
     await waitFor(() => expect(onPageChange).toHaveBeenCalledWith(2, "correction"));

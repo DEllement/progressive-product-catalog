@@ -5,19 +5,17 @@ import {useEffect} from "react";
  * @param {number} page
  * @param {{total: number, limit: number} | undefined} meta
  * @param {(page: number, reason?: "correction") => void} onPageChange
- * @param {() => void} [cancelLoading]
  */
-export function usePagination(page, meta, onPageChange, cancelLoading) {
+export function usePagination(page, meta, onPageChange) {
     const totalItems = meta?.total ?? 0;
     const totalPages = meta ? Math.ceil(totalItems / meta.limit) : undefined;
     const lastValidPage = totalPages === undefined ? undefined : Math.max(1, totalPages);
 
     useEffect(() => {
         if (lastValidPage !== undefined && page > lastValidPage) {
-            cancelLoading?.();
             onPageChange(lastValidPage, "correction");
         }
-    }, [page, lastValidPage, onPageChange, cancelLoading]);
+    }, [page, lastValidPage, onPageChange]);
 
     function goToPage(target) {
         if (!Number.isSafeInteger(target)) return;
@@ -25,7 +23,6 @@ export function usePagination(page, meta, onPageChange, cancelLoading) {
         const next = Math.max(1, Math.min(target, lastValidPage ?? page));
         if (next === page) return;
 
-        cancelLoading?.();
         onPageChange(next);
     }
 
