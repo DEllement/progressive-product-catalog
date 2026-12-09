@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, test} from "vitest";
 import {LoadingStatus} from "../models/enums.ts";
-import {useZustandProductStore as store} from "./product.store.js";
+import {useProductStore as store} from "./product.store.js";
 
 const summary = {id: 1, title: "First product", price: 10, thumbnail: "first.png"};
 const summaryPage = {products: [summary], total: 17, limit: 16};

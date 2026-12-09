@@ -15,9 +15,11 @@ export function useProductDetail(id) {
             try {
                 // ADR9 (docs/ADR.md). A direct detail visit loads the full product in one request.
                 const dto = await api.getProductById(id, {signal});
-                if (!signal.aborted) setResult({id, product: toFullProduct(dto)});
+                if (!signal.aborted)
+                    setResult({id, product: toFullProduct(dto)});
             } catch (error) {
-                if (!signal.aborted) setResult({id, error});
+                if (!signal.aborted)
+                    setResult({id, error});
             }
         }
 
@@ -25,5 +27,9 @@ export function useProductDetail(id) {
         return () => controller.abort();
     }, [id]);
 
-    return {isLoading: current === null, product: current?.product, error: current?.error};
+    return {
+        isLoading: current === null,
+        product: current?.product,
+        error: current?.error
+    };
 }

@@ -1,7 +1,7 @@
 import {useCallback, useEffect, useRef} from "react";
 import {api} from "../api/fetchClient.js";
 import {DEFAULT_ENRICHMENT_DELAY_MS, PRODUCTS_PER_PAGE} from "../config/catalogConfig.js";
-import {useZustandProductStore} from "../store/product.store.js";
+import {useProductStore} from "../store/product.store.js";
 import {
     selectEnrichmentError,
     selectIsEnriching,
@@ -21,13 +21,13 @@ export function useProgressiveProducts(
     enrichmentDelay = DEFAULT_ENRICHMENT_DELAY_MS,
     simulateEnrichmentError = false,
 ) {
-    const listingPage = useZustandProductStore(selectListingPage);
-    const meta = useZustandProductStore(selectPaginationMeta);
-    const products = useZustandProductStore(selectProducts);
-    const isLoading = useZustandProductStore(selectIsSummaryLoading);
-    const error = useZustandProductStore(selectSummaryError);
-    const isEnriching = useZustandProductStore(selectIsEnriching);
-    const enrichmentError = useZustandProductStore(selectEnrichmentError);
+    const listingPage = useProductStore(selectListingPage);
+    const meta = useProductStore(selectPaginationMeta);
+    const products = useProductStore(selectProducts);
+    const isLoading = useProductStore(selectIsSummaryLoading);
+    const error = useProductStore(selectSummaryError);
+    const isEnriching = useProductStore(selectIsEnriching);
+    const enrichmentError = useProductStore(selectEnrichmentError);
     const activeRequest = useRef(null);
     const cancelLoading = useCallback(() => {
         activeRequest.current?.abort();
@@ -38,7 +38,7 @@ export function useProgressiveProducts(
         // ADR6 (docs/ADR.md). Both phases share one controller for this page load.
         const controller = new AbortController();
         const {signal} = controller;
-        const {beginListingLoad, setSummary, setEnrichment, setSummaryError, setEnrichmentError} = useZustandProductStore.getState();
+        const {beginListingLoad, setSummary, setEnrichment, setSummaryError, setEnrichmentError} = useProductStore.getState();
         const requestId = beginListingLoad(page);
         const options = {
             limit: PRODUCTS_PER_PAGE,
@@ -91,7 +91,7 @@ export function useProgressiveProducts(
         };
     }, [page, enrichmentDelay, simulateEnrichmentError]);
 
-    useEffect(() => () => useZustandProductStore.getState().reset(), []);
+    useEffect(() => () => useProductStore.getState().reset(), []);
 
     const current = listingPage === page;
 

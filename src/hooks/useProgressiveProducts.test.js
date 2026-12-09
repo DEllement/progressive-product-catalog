@@ -3,7 +3,7 @@
 import {act, cleanup, renderHook, waitFor} from "@testing-library/react";
 import {afterEach, beforeEach, expect, test, vi} from "vitest";
 import {api} from "../api/fetchClient.js";
-import {useZustandProductStore} from "../store/product.store.js";
+import {useProductStore} from "../store/product.store.js";
 import {useProgressiveProducts} from "./useProgressiveProducts.js";
 
 const summary = {id: 1, title: "Product", price: 10, thumbnail: "product.png"};
@@ -176,7 +176,7 @@ test("aborts enrichment and resets the listing store on unmount", async () => {
     await act(async () => {
         enrichment.resolve({products: [{id: 1, rating: 5}]});
     });
-    expect(useZustandProductStore.getState()).toMatchObject({page: null, products: [], meta: undefined});
+    expect(useProductStore.getState()).toMatchObject({page: null, products: [], meta: undefined});
 });
 
 test("ignores enrichment from the first visit after navigating page 1 → 2 → 1", async () => {

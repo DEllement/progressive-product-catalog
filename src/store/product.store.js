@@ -12,7 +12,7 @@ const initialListing = {
     enrichmentError: undefined,
 };
 
-export const useZustandProductStore = create((set) => {
+export const useProductStore = create((set) => {
     function update(requestId, changes) {
         // ADR7 (docs/ADR.md). Returning to the same page still starts a new request.
         set((current) => current.requestId === requestId ? changes : current);
