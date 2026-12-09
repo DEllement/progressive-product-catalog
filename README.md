@@ -67,7 +67,7 @@ src/
 │   ├── routes.js     React Router route definitions
 │   ├── pages/        Home, product listing, and product details
 │   ├── layouts/      Shared header, footer, and page shell
-│   └── components/   Reusable UI such as cards, the grid, and pagination
+│   └── components/   Shared UI such as breadcrumbs and pagination
 ├── hooks/            Listing and detail loading, plus pagination
 ├── store/            Zustand state, actions, and selectors
 ├── api/              Native fetch client, API response types, and HTTP errors
@@ -78,7 +78,7 @@ docs/                 Architecture decision log
 scripts/              Local environment setup
 ```
 
-Pages and reusable components have their own folders with their SCSS files. Tests live alongside the code they cover.
+Pages and reusable components have their own folders with their SCSS files. Page-specific components live under their page's `components/` folder. Tests live alongside the code they cover.
 
 ## How the two phases work
 

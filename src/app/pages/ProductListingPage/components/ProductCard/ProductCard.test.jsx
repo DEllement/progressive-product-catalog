@@ -4,7 +4,7 @@ import React from "react";
 import {cleanup, render, screen} from "@testing-library/react";
 import {MemoryRouter} from "react-router";
 import {afterEach, expect, test} from "vitest";
-import {Product} from "../../../models/Product.ts";
+import {Product} from "../../../../../models/Product.ts";
 import ProductCard from "./ProductCard.jsx";
 
 const summary = {id: 1, title: "Product", price: 10, thumbnail: "thumbnail.png"};

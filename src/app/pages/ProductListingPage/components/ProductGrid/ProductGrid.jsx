@@ -1,5 +1,5 @@
 import React from "react";
-import {PRODUCTS_PER_PAGE} from "../../../config/catalogConfig.js";
+import {PRODUCTS_PER_PAGE} from "../../../../../config/catalogConfig.js";
 import ProductCard, {ProductCardPlaceholder} from "../ProductCard/ProductCard.jsx";
 import "./ProductGrid.style.scss";
 
