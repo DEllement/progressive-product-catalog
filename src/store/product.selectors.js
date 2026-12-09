@@ -8,4 +8,3 @@ export const selectIsSummaryLoading = (store) => store.status === LoadingStatus.
 export const selectSummaryError = (store) => store.error;
 export const selectIsEnriching = (store) => store.enrichmentStatus === LoadingStatus.LOADING;
 export const selectEnrichmentError = (store) => store.enrichmentError;
-export const selectDetail = (store) => store.detail;

@@ -36,7 +36,7 @@ Set any `VITE_*` overrides in the host's build environment. Vite embeds them in 
 - **UI** — Pages and components render the grid, pagination, details, and loading or error states. They pass navigation and user input to the hooks.
 - **Page view models** — The listing and detail pages each have a `.viewModel.js` hook that translates route state into data-hook inputs and prepares navigation links for the page.
 - **Data loading** — [`useProgressiveProducts`](src/hooks/useProgressiveProducts.js) coordinates the two requests, cancellation, and the merge so rendering components can focus on the UI. `useProductDetail` fetches one full product by ID so direct links work.
-- **State** — The [Zustand store](src/store/product.store.js) holds the listing state and the active product detail request separately. Each has its own request identity, result, and error state. Selectors let the UI subscribe to the values it needs.
+- **State** — The [Zustand store](src/store/product.store.js) holds listing state. Selectors let the UI subscribe to the values it needs. `useProductDetail` keeps its request state local because only the details page uses it.
 - **Product model** — [Product mappers](src/utils/productMappers.ts) translate API responses into the app's model. `Product` provides behavior such as applying enrichment and formatting prices.
 - **HTTP** — [`fetchClient.js`](src/api/fetchClient.js) uses native `fetch` to contact DummyJSON, checks HTTP status, and forwards the abort signal.
 
@@ -51,7 +51,6 @@ flowchart TB
     ListingVM --> Progressive["useProgressiveProducts"]
     DetailVM --> ProductDetail["useProductDetail"]
     Progressive --> Store["Product Store"]
-    ProductDetail --> Store
     Progressive --> Client["fetchClient.js"]
     ProductDetail --> Client
     Progressive --> Mappers["Product mappers"]

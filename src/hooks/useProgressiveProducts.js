@@ -38,9 +38,8 @@ export function useProgressiveProducts(
         // ADR6 (docs/ADR.md). Both phases share one controller for this page load.
         const controller = new AbortController();
         const {signal} = controller;
-        const {startPage, showSummary, showEnrichment, showSummaryError, showEnrichmentError} =
-            useZustandProductStore.getState();
-        const requestId = startPage(page);
+        const {beginListingLoad, setSummary, setEnrichment, setSummaryError, setEnrichmentError} = useZustandProductStore.getState();
+        const requestId = beginListingLoad(page);
         const options = {
             limit: PRODUCTS_PER_PAGE,
             skip: (page - 1) * PRODUCTS_PER_PAGE,
@@ -56,9 +55,9 @@ export function useProgressiveProducts(
 
                 summaries = products.map(toProductSummary);
                 // ADR2 (docs/ADR.md). Publish the basic cards before requesting details.
-                showSummary(requestId, {products: summaries, total, limit});
+                setSummary(requestId, {products: summaries, total, limit});
             } catch (error) {
-                if (!signal.aborted) showSummaryError(requestId, error);
+                if (!signal.aborted) setSummaryError(requestId, error);
                 return;
             }
 
@@ -76,10 +75,10 @@ export function useProgressiveProducts(
                     const details = detailsById.get(summary.id);
                     return details ? summary.enrich(toProductEnrichment(details)) : summary;
                 });
-                showEnrichment(requestId, enrichedProducts);
+                setEnrichment(requestId, enrichedProducts);
             } catch (error) {
                 // ADR4 (docs/ADR.md). An enrichment error leaves the summary cards visible.
-                if (!signal.aborted) showEnrichmentError(requestId, error);
+                if (!signal.aborted) setEnrichmentError(requestId, error);
             }
         }
 

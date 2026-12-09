@@ -20,24 +20,9 @@ export const useZustandProductStore = create((set) => {
 
     return {
         ...initialListing,
-        detail: null,
-
-        startDetail: (id) => {
-            const requestId = Symbol();
-            set({detail: {id, requestId, result: null}});
-            return requestId;
-        },
-        showDetailResult: (requestId, result) => {
-            set((current) => current.detail?.requestId === requestId
-                ? {detail: {...current.detail, result}}
-                : current);
-        },
-        clearDetail: (requestId) => {
-            set((current) => current.detail?.requestId === requestId ? {detail: null} : current);
-        },
 
         reset: () => set(initialListing),
-        startPage: (page) => {
+        beginListingLoad: (page) => {
             const requestId = Symbol();
             set({
                 page,
@@ -50,7 +35,7 @@ export const useZustandProductStore = create((set) => {
             });
             return requestId;
         },
-        showSummary: (requestId, {products, total, limit}) => {
+        setSummary: (requestId, {products, total, limit}) => {
             update(requestId, {
                 meta: {total, limit},
                 products,
@@ -58,13 +43,13 @@ export const useZustandProductStore = create((set) => {
                 enrichmentStatus: products.length > 0 ? LoadingStatus.LOADING : LoadingStatus.IDLE,
             });
         },
-        showEnrichment: (requestId, products) => {
+        setEnrichment: (requestId, products) => {
             update(requestId, {products, enrichmentStatus: LoadingStatus.SUCCESS});
         },
-        showSummaryError: (requestId, error) => {
+        setSummaryError: (requestId, error) => {
             update(requestId, {status: LoadingStatus.ERROR, error});
         },
-        showEnrichmentError: (requestId, error) => {
+        setEnrichmentError: (requestId, error) => {
             update(requestId, {enrichmentStatus: LoadingStatus.ERROR, enrichmentError: error});
         },
     };

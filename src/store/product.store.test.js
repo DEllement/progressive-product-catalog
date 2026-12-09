@@ -11,17 +11,17 @@ beforeEach(() => {
 
 describe("Zustand product store", () => {
     test("starts idle and tracks summary and enrichment separately", () => {
-        const {startPage, showSummary, showEnrichment} = store.getState();
+        const {beginListingLoad, setSummary, setEnrichment} = store.getState();
         expect(store.getState()).toMatchObject({
             products: [],
             status: LoadingStatus.IDLE,
             enrichmentStatus: LoadingStatus.IDLE,
         });
 
-        const requestId = startPage(1);
+        const requestId = beginListingLoad(1);
         expect(store.getState()).toMatchObject({page: 1, requestId, status: LoadingStatus.LOADING});
 
-        showSummary(requestId, summaryPage);
+        setSummary(requestId, summaryPage);
         expect(store.getState()).toMatchObject({
             products: [summary],
             meta: {total: 17, limit: 16},
@@ -30,7 +30,7 @@ describe("Zustand product store", () => {
         });
 
         const enriched = {...summary, rating: 4.5};
-        showEnrichment(requestId, [enriched]);
+        setEnrichment(requestId, [enriched]);
         expect(store.getState()).toMatchObject({
             products: [enriched],
             status: LoadingStatus.SUCCESS,
@@ -39,8 +39,8 @@ describe("Zustand product store", () => {
     });
 
     test("leaves enrichment idle for an empty summary", () => {
-        const {startPage, showSummary} = store.getState();
-        showSummary(startPage(1), {products: [], total: 0, limit: 16});
+        const {beginListingLoad, setSummary} = store.getState();
+        setSummary(beginListingLoad(1), {products: [], total: 0, limit: 16});
 
         expect(store.getState()).toMatchObject({
             products: [],
@@ -50,9 +50,9 @@ describe("Zustand product store", () => {
     });
 
     test("records a summary failure separately from enrichment", () => {
-        const {startPage, showSummaryError} = store.getState();
+        const {beginListingLoad, setSummaryError} = store.getState();
         const error = new Error("Summary unavailable");
-        showSummaryError(startPage(1), error);
+        setSummaryError(beginListingLoad(1), error);
 
         expect(store.getState()).toMatchObject({
             error,
@@ -63,11 +63,11 @@ describe("Zustand product store", () => {
     });
 
     test("keeps the summary visible if enrichment fails and clears errors on navigation", () => {
-        const {startPage, showSummary, showEnrichmentError} = store.getState();
-        const requestId = startPage(1);
+        const {beginListingLoad, setSummary, setEnrichmentError} = store.getState();
+        const requestId = beginListingLoad(1);
         const enrichmentError = new Error("Enrichment unavailable");
-        showSummary(requestId, summaryPage);
-        showEnrichmentError(requestId, enrichmentError);
+        setSummary(requestId, summaryPage);
+        setEnrichmentError(requestId, enrichmentError);
 
         expect(store.getState()).toMatchObject({
             products: [summary],
@@ -77,7 +77,7 @@ describe("Zustand product store", () => {
             enrichmentError,
         });
 
-        startPage(2);
+        beginListingLoad(2);
         expect(store.getState()).toMatchObject({
             page: 2,
             meta: {total: 17, limit: 16},
@@ -89,19 +89,19 @@ describe("Zustand product store", () => {
     });
 
     test("ignores stale responses and errors after navigating page 1 → 2 → 1", () => {
-        const {startPage, showSummary, showEnrichment, showSummaryError, showEnrichmentError} = store.getState();
-        const abandonedId = startPage(1);
-        startPage(2);
-        const activeId = startPage(1);
+        const {beginListingLoad, setSummary, setEnrichment, setSummaryError, setEnrichmentError} = store.getState();
+        const abandonedId = beginListingLoad(1);
+        beginListingLoad(2);
+        const activeId = beginListingLoad(1);
         const currentProduct = {...summary, rating: 5};
-        showSummary(activeId, summaryPage);
-        showEnrichment(activeId, [currentProduct]);
+        setSummary(activeId, summaryPage);
+        setEnrichment(activeId, [currentProduct]);
         const currentState = store.getState();
 
-        showSummary(abandonedId, {products: [], total: 0, limit: 16});
-        showEnrichment(abandonedId, [{...summary, rating: 1}]);
-        showSummaryError(abandonedId, new Error("Late summary error"));
-        showEnrichmentError(abandonedId, new Error("Late enrichment error"));
+        setSummary(abandonedId, {products: [], total: 0, limit: 16});
+        setEnrichment(abandonedId, [{...summary, rating: 1}]);
+        setSummaryError(abandonedId, new Error("Late summary error"));
+        setEnrichmentError(abandonedId, new Error("Late enrichment error"));
 
         expect(activeId).not.toBe(abandonedId);
         expect(store.getState()).toBe(currentState);
