@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useRef, useState} from "react";
-import {api} from "../api/fetchClient.js";
+import {useApi} from "../api/ApiProvider.jsx";
 import {DEFAULT_ENRICHMENT_DELAY_MS, PRODUCTS_PER_PAGE} from "../config/catalogConfig.js";
 import {selectProductsByPage} from "../store/product.selectors.js";
 import {useProductStore} from "../store/product.store.js";
@@ -9,18 +9,20 @@ const emptyProducts = [];
 
 // ADR8 (docs/ADR.md). Keep request state local and publish product data to the store.
 export function useProgressiveProducts(page, enrichmentDelay = DEFAULT_ENRICHMENT_DELAY_MS) {
+    const api = useApi();
     const products = useProductStore(selectProductsByPage(page));
-    const [loadState, setLoadState] = useState(() => ({page, enrichmentDelay, isLoading: true}));
+    const [loadState, setLoadState] = useState(() => ({api, page, enrichmentDelay, isLoading: true}));
 
-    const inputsChanged = loadState.page !== page || loadState.enrichmentDelay !== enrichmentDelay;
+    const inputsChanged = loadState.api !== api || loadState.page !== page ||
+        loadState.enrichmentDelay !== enrichmentDelay;
     if (inputsChanged)
-        setLoadState({page, enrichmentDelay, isLoading: true});
+        setLoadState({api, page, enrichmentDelay, isLoading: true});
 
     const currControllerRef = useRef(null);
     const cancel = useCallback(() => currControllerRef.current?.abort(), []);
 
     useEffect(() => {
-        const completedSummary = {page, enrichmentDelay, isLoading: false};
+        const completedSummary = {api, page, enrichmentDelay, isLoading: false};
         // ADR6 and ADR7 (docs/ADR.md). A unique controller identifies each visit.
         const controller = new AbortController();
         currControllerRef.current = controller;
@@ -76,7 +78,7 @@ export function useProgressiveProducts(page, enrichmentDelay = DEFAULT_ENRICHMEN
             controller.abort();
             currControllerRef.current = null;
         };
-    }, [page, enrichmentDelay]);
+    }, [api, page, enrichmentDelay]);
 
     const current = inputsChanged ? null : loadState;
 

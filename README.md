@@ -16,6 +16,7 @@ Open the local URL Vite prints and select **Products**. The app uses the public 
 - **Optional configuration** — Make a copy of [`.env.example`](.env.example) and name the copy `.env`, or run `npm run env:setup` to create it for you. The defaults are 16 products per page and a 1,000 ms enrichment delay, with a 5,000 ms maximum. Restart Vite after changing the file.
 - **Try the failure path** — In the Products header, check **Simulate enrichment error** and click **Apply**. The basic cards stay visible when the warning appears. **Try again** clears the simulation and reloads the current page.
 - **Checks** — Run `npm test -- --run`, `npm run lint`, and `npm run typecheck`.
+- **Live API smoke test** — Run `npm run test:api` to check the summary, enrichment, and product detail endpoints against DummyJSON or your configured API URL. This requires network access and is skipped in the regular unit suite.
 
 ## Build and deploy
 
@@ -38,7 +39,7 @@ Set any `VITE_*` overrides in the host's build environment. Vite embeds them in 
 - **Data loading** — [`useProgressiveProducts`](src/hooks/useProgressiveProducts.js) coordinates the two requests and cancellation. `useProductDetail` displays a cached product when available and fetches the full product by ID on every visit.
 - **State** — The [Product Store](src/store/product.store.js) keeps product snapshots by page and the latest pagination metadata. The `selectProductsByPage(page)` selector reads a cached page, and `enrichProducts` merges its details by product ID. Request state lives in the loading hooks.
 - **Product model** — [Product mappers](src/utils/productMappers.ts) translate API responses into the app's model. `Product` provides behavior such as applying enrichment and formatting prices.
-- **HTTP** — [`fetchClient.js`](src/api/fetchClient.js) uses native `fetch` to contact DummyJSON, checks HTTP status, and forwards the abort signal.
+- **HTTP** — [`fetchClient.js`](src/api/fetchClient.js) uses native `fetch` to contact DummyJSON, checks HTTP status, and forwards the abort signal. The app injects the client through `ApiProvider`, and loading hooks access it through `useApi`. Tests can provide fake clients.
 
 The React UI and hooks use JavaScript. TypeScript defines the API response types and the internal `Product` model, and checks how the mappers convert between them. Run `npm run typecheck` to check those contracts. The types describe the expected API data at compile time, so live responses can still differ from that contract.
 

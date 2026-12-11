@@ -14,6 +14,7 @@
     "lint": "oxlint src",
     "preview": "vite preview",
     "test": "vitest",
+    "test:api": "vitest run --mode live-api src/api/fetchClient.live.test.js",
     "typecheck": "tsc --noEmit"
   },
   "repository": {
