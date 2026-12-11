@@ -2,14 +2,14 @@ import React, {useId} from "react";
 import {Link} from "react-router";
 import "./ProductCard.style.scss";
 
-export default function ProductCard({product, isEnriching = false, listingSearch}) {
+export default function ProductCard({product, isEnriching = false, search}) {
     const titleId = useId();
 
     return (
         <article className="Product-card">
             <Link className="Product-card-link"
                   to={`/products/${product.id}`}
-                  state={{listingSearch}}
+                  state={{search}}
                   aria-labelledby={titleId}>
                 <img className="Product-card-image" src={product.thumbnail} alt="" />
                 <div className="Product-card-body">

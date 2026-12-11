@@ -1,56 +1,25 @@
 import {create} from "zustand";
-import {LoadingStatus} from "../models/enums.ts";
 
-const initialListing = {
-    requestId: null,
-    page: null,
-    meta: undefined,
-    products: [],
-    status: LoadingStatus.IDLE,
-    error: undefined,
-    enrichmentStatus: LoadingStatus.IDLE,
-    enrichmentError: undefined,
-};
+export const useProductStore = create((set) => ({
+    productsList: {},
+    productsListMeta: undefined,
 
-export const useProductStore = create((set) => {
-    function update(requestId, changes) {
-        // ADR7 (docs/ADR.md). Returning to the same page still starts a new request.
-        set((current) => current.requestId === requestId ? changes : current);
-    }
+    setPageProducts: (page, products, meta) => set((state) => ({
+        productsList: {...state.productsList, [page]: products},
+        productsListMeta: meta,
+    })),
 
-    return {
-        ...initialListing,
+    // ADR3 (docs/ADR.md). Keep the summary order and merge only matching IDs.
+    enrichProducts: (enrichedProducts, {page}) => set((state) => {
+        const products = state.productsList[page];
+        if (!products?.length) return state;
 
-        reset: () => set(initialListing),
-        beginListingLoad: (page) => {
-            const requestId = Symbol();
-            set({
-                page,
-                requestId,
-                products: [],
-                status: LoadingStatus.LOADING,
-                error: undefined,
-                enrichmentStatus: LoadingStatus.IDLE,
-                enrichmentError: undefined,
-            });
-            return requestId;
-        },
-        setSummary: (requestId, {products, total, limit}) => {
-            update(requestId, {
-                meta: {total, limit},
-                products,
-                status: LoadingStatus.SUCCESS,
-                enrichmentStatus: products.length > 0 ? LoadingStatus.LOADING : LoadingStatus.IDLE,
-            });
-        },
-        setEnrichment: (requestId, products) => {
-            update(requestId, {products, enrichmentStatus: LoadingStatus.SUCCESS});
-        },
-        setSummaryError: (requestId, error) => {
-            update(requestId, {status: LoadingStatus.ERROR, error});
-        },
-        setEnrichmentError: (requestId, error) => {
-            update(requestId, {enrichmentStatus: LoadingStatus.ERROR, enrichmentError: error});
-        },
-    };
-});
+        const detailsById = new Map(enrichedProducts.map((product) => [product.id, product]));
+        const mergedProducts = products.map((product) => {
+            const enrichment = detailsById.get(product.id);
+            return enrichment ? product.enrich(enrichment) : product;
+        });
+
+        return {productsList: {...state.productsList, [page]: mergedProducts}};
+    }),
+}));

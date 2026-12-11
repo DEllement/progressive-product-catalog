@@ -8,7 +8,7 @@ export function useProductDetailPageViewModel() {
     const detail = useProductDetail(id);
     const breadcrumbs = [
         {label: "Home", to: "/"},
-        {label: "Products", to: {pathname: "/products", search: state?.listingSearch}},
+        {label: "Products", to: {pathname: "/products", search: state?.search}},
         {label: "Product details"},
     ];
 
