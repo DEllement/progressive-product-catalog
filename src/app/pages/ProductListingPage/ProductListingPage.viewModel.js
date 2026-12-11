@@ -1,7 +1,11 @@
 import {useCallback} from "react";
 import {useLocation, useSearchParams} from "react-router";
 import {useProgressiveProducts} from "../../../hooks/useProgressiveProducts.js";
+import {usePagination} from "../../../hooks/usePagination.js";
+import {selectProductsListMeta} from "../../../store/product.selectors.js";
+import {useProductStore} from "../../../store/product.store.js";
 import {parseEnrichmentDelay} from "../../../config/catalogConfig.js";
+import {toProductSummary} from "../../../utils/productMappers.ts";
 
 // ADR10 (docs/ADR.md). Translate listing URL state into data inputs and navigation links.
 export function useProductListingPageViewModel() {
@@ -13,22 +17,35 @@ export function useProductListingPageViewModel() {
     const enrichmentDelay = parseEnrichmentDelay(searchParams.get("delay"));
     const simulateEnrichmentError = searchParams.get("enrichmentError") === "1";
 
+    const productLoad = useProgressiveProducts(page, enrichmentDelay);
+    const cancel = productLoad.cancel;
+    const showSimulatedError = simulateEnrichmentError &&
+                               !productLoad.isEnriching &&
+                               productLoad.products.some((product) => product.isEnriched);
+    const meta = useProductStore(selectProductsListMeta);
+
     const onPageChange = useCallback((nextPage, reason) => {
+        cancel();
         setSearchParams((current) => {
             const params = new URLSearchParams(current);
             params.set("page", String(nextPage));
             return params;
         }, {replace: reason === "correction"});
-    }, [setSearchParams]);
+    }, [cancel, setSearchParams]);
 
-    const listing = useProgressiveProducts(page, onPageChange, enrichmentDelay, simulateEnrichmentError);
+    const pagination = usePagination(page, meta, onPageChange);
     const retryParams = new URLSearchParams(searchParams);
     retryParams.delete("enrichmentError");
 
     return {
-        listing,
+        products: showSimulatedError ? productLoad.products.map(toProductSummary) : productLoad.products,
+        isLoading: productLoad.isLoading,
+        isEnriching: productLoad.isEnriching,
+        error: productLoad.error,
+        enrichmentError: productLoad.enrichmentError ?? (showSimulatedError ? new Error("Simulated enrichment error") : undefined),
+        pagination,
         breadcrumbs: [{label: "Home", to: "/"}, {label: "Products"}],
-        listingSearch: search,
+        search,
         retryTo: {
             search: retryParams.toString()
     }};

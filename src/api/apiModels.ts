@@ -20,10 +20,3 @@ export type ProductDto = ProductSummaryDto & {
     category: string;
     images: string[];
 };
-
-export type ProductPageResponse<T> = {
-    products: T[];
-    total: number;
-    skip: number;
-    limit: number;
-};

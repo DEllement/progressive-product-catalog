@@ -15,12 +15,12 @@ export default function ProductListingPage() {
             <h1>Products</h1>
             <div className="ProductListingPage-status">
                 <p role="status">
-                    {vm.listing.isLoading && "Loading products…"}
-                    {vm.listing.isEnriching && "Loading product details…"}
+                    {vm.isLoading && "Loading products…"}
+                    {vm.isEnriching && "Loading product details…"}
                 </p>
                 <p role="alert">
-                    {vm.listing.error && "Couldn’t load products."}
-                    {vm.listing.enrichmentError && (
+                    {vm.error && "Couldn’t load products."}
+                    {vm.enrichmentError && (
                         <>
                             Some product details couldn’t load. You can still browse the products.{" "}
                             <Link to={vm.retryTo} reloadDocument>Try again</Link>
@@ -28,15 +28,15 @@ export default function ProductListingPage() {
                     )}
                 </p>
             </div>
-            {!vm.listing.error && (
+            {!vm.error && (
                 <ProductGrid
-                    products={vm.listing.products}
-                    isLoading={vm.listing.isLoading}
-                    isEnriching={vm.listing.isEnriching}
-                    listingSearch={vm.listingSearch}
+                    products={vm.products}
+                    isLoading={vm.isLoading}
+                    isEnriching={vm.isEnriching}
+                    search={vm.search}
                 />
             )}
-            <Pagination {...vm.listing.pagination} />
+            <Pagination {...vm.pagination} />
         </main>
     );
 }

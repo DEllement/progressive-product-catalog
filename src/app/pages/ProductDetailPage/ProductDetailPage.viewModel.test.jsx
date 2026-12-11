@@ -10,10 +10,10 @@ import {useProductDetailPageViewModel} from "./ProductDetailPage.viewModel.js";
 vi.mock("../../../hooks/useProductDetail.js");
 afterEach(cleanup);
 
-test.each([undefined, "?page=2&delay=3000"])("builds the breadcrumb with listing search %s", (listingSearch) => {
+test.each([undefined, "?page=2&delay=3000"])("builds the breadcrumb with listing search %s", (search) => {
     const detail = {isLoading: true};
     vi.mocked(useProductDetail).mockReturnValue(detail);
-    const entry = {pathname: "/products/42", state: {listingSearch}};
+    const entry = {pathname: "/products/42", state: {search}};
     const {result} = renderHook(useProductDetailPageViewModel, {
         wrapper: ({children}) => (
             <MemoryRouter initialEntries={[entry]}>
@@ -30,7 +30,7 @@ test.each([undefined, "?page=2&delay=3000"])("builds the breadcrumb with listing
         detail,
         breadcrumbs: [
             {label: "Home", to: "/"},
-            {label: "Products", to: {pathname: "/products", search: listingSearch}},
+            {label: "Products", to: {pathname: "/products", search}},
             {label: "Product details"},
         ],
     });

@@ -5,27 +5,25 @@ import {act, cleanup, fireEvent, render, screen, waitFor} from "@testing-library
 import {createMemoryRouter} from "react-router";
 import {RouterProvider} from "react-router/dom";
 import {afterEach, expect, test, vi} from "vitest";
-import {api} from "../../../api/fetchClient.js";
+import {ApiProvider} from "../../../api/ApiProvider.jsx";
 import ProductListingPage from "../../pages/ProductListingPage/ProductListingPage.jsx";
 import AppLayout from "./AppLayout.jsx";
 
-afterEach(() => {
-    cleanup();
-    vi.restoreAllMocks();
-});
+afterEach(cleanup);
 
 test("applies an enrichment delay through the URL without changing the listing page", async () => {
     const product = {id: 17, title: "Product", price: 10, thumbnail: "product.png"};
     const pending = Promise.withResolvers();
-    const getSummary = vi.spyOn(api, "getProductsSummaries")
+    const getSummary = vi.fn()
         .mockResolvedValue({products: [product], total: 32, limit: 16});
-    const getEnrichment = vi.spyOn(api, "getProducts")
+    const getEnrichment = vi.fn()
         .mockReturnValueOnce(pending.promise)
         .mockResolvedValue({products: [{...product, rating: 4}]});
     const router = createMemoryRouter([
         {Component: AppLayout, children: [{path: "/products", Component: ProductListingPage}]},
     ], {initialEntries: ["/products?page=2&delay=750"]});
-    render(<RouterProvider router={router} />);
+    const api = {getProductsSummaries: getSummary, getProducts: getEnrichment};
+    render(<ApiProvider api={api}><RouterProvider router={router} /></ApiProvider>);
 
     const input = screen.getByRole("spinbutton", {name: "Enrichment delay (ms)"});
     expect(input.value).toBe("750");

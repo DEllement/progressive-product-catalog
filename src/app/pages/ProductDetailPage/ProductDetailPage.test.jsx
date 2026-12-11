@@ -4,8 +4,10 @@ import React from "react";
 import {act, cleanup, fireEvent, render, screen, within} from "@testing-library/react";
 import {createMemoryRouter} from "react-router";
 import {RouterProvider} from "react-router/dom";
-import {afterEach, expect, test, vi} from "vitest";
-import {api} from "../../../api/fetchClient.js";
+import {afterEach, beforeEach, expect, test, vi} from "vitest";
+import {ApiProvider} from "../../../api/ApiProvider.jsx";
+import {Product} from "../../../models/Product.ts";
+import {useProductStore} from "../../../store/product.store.js";
 import AppLayout from "../../layouts/AppLayout/AppLayout.jsx";
 import ProductListingPage from "../ProductListingPage/ProductListingPage.jsx";
 import ProductDetailPage from "./ProductDetailPage.jsx";
@@ -20,6 +22,12 @@ const dto = {
     stock: 0,
 };
 
+let api;
+
+beforeEach(() => {
+    api = {getProductsSummaries: vi.fn(), getProducts: vi.fn(), getProductById: vi.fn()};
+});
+
 function renderCatalog(initialEntries, listing = <h1>Products</h1>) {
     const router = createMemoryRouter([
         {
@@ -31,20 +39,39 @@ function renderCatalog(initialEntries, listing = <h1>Products</h1>) {
         },
     ], {initialEntries});
 
-    render(<RouterProvider router={router} />);
+    render(<ApiProvider api={api}><RouterProvider router={router} /></ApiProvider>);
     return router;
 }
 
 afterEach(() => {
     cleanup();
-    vi.restoreAllMocks();
+    useProductStore.setState(useProductStore.getInitialState(), true);
+});
+
+test("shows a cached summary while fetching full product details", async () => {
+    const summary = new Product({id: dto.id, title: dto.title, price: dto.price, thumbnail: "cached.png"});
+    useProductStore.getState().setPageProducts(2, [summary], {total: 32, limit: 16});
+    const request = Promise.withResolvers();
+    const getProduct = api.getProductById.mockReturnValue(request.promise);
+    renderCatalog(["/products/42"]);
+
+    expect(screen.getByRole("heading", {name: dto.title})).toBeTruthy();
+    expect(screen.getByRole("img", {name: dto.title}).getAttribute("src")).toBe("cached.png");
+    expect(screen.getByRole("status").textContent).toBe("Loading product details…");
+    expect(getProduct).toHaveBeenCalledExactlyOnceWith("42", {signal: expect.any(AbortSignal)});
+
+    await act(async () => request.resolve(dto));
+
+    expect(screen.getByText(dto.description)).toBeTruthy();
+    expect(screen.getByRole("img", {name: dto.title}).getAttribute("src")).toBe(dto.images[0]);
+    expect(screen.queryByRole("status")).toBeNull();
 });
 
 test("renders a direct visit from a single full-product response", async () => {
     const request = Promise.withResolvers();
-    const getProduct = vi.spyOn(api, "getProductById").mockReturnValue(request.promise);
-    const getSummary = vi.spyOn(api, "getProductsSummaries");
-    const getEnrichment = vi.spyOn(api, "getProducts");
+    const getProduct = api.getProductById.mockReturnValue(request.promise);
+    const getSummary = api.getProductsSummaries;
+    const getEnrichment = api.getProducts;
     renderCatalog(["/products/42"]);
 
     const breadcrumb = within(screen.getByRole("navigation", {name: "Breadcrumb"}));
@@ -73,7 +100,7 @@ test("renders a direct visit from a single full-product response", async () => {
 });
 
 test("shows an error when the full product request fails", async () => {
-    vi.spyOn(api, "getProductById").mockRejectedValue(new Error("Unavailable"));
+    api.getProductById.mockRejectedValue(new Error("Unavailable"));
     renderCatalog(["/products/42"]);
 
     expect((await screen.findByRole("alert")).textContent).toBe("Couldn’t load this product.");
@@ -82,7 +109,7 @@ test("shows an error when the full product request fails", async () => {
 test("cancels a replaced detail request and keeps the listing page in history", async () => {
     const firstRequest = Promise.withResolvers();
     const nextRequest = Promise.withResolvers();
-    const getProduct = vi.spyOn(api, "getProductById")
+    const getProduct = api.getProductById
         .mockReturnValueOnce(firstRequest.promise)
         .mockReturnValueOnce(nextRequest.promise);
     const router = renderCatalog(["/products?page=2", "/products/42"]);
@@ -102,13 +129,13 @@ test("cancels a replaced detail request and keeps the listing page in history", 
 });
 
 test("the detail breadcrumb returns to the listing page opened by the shopper", async () => {
-    vi.spyOn(api, "getProductsSummaries").mockResolvedValue({
+    api.getProductsSummaries.mockResolvedValue({
         products: [{id: dto.id, title: dto.title, price: dto.price, thumbnail: dto.images[0]}],
         total: 32,
         limit: 16,
     });
-    vi.spyOn(api, "getProducts").mockResolvedValue({products: [dto]});
-    vi.spyOn(api, "getProductById").mockResolvedValue(dto);
+    api.getProducts.mockResolvedValue({products: [dto]});
+    api.getProductById.mockResolvedValue(dto);
     const router = renderCatalog(["/products?page=2"], <ProductListingPage />);
     const cardLink = await screen.findByRole("link", {name: dto.title});
     const listingBreadcrumb = within(screen.getByRole("navigation", {name: "Breadcrumb"}));

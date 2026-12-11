@@ -1,107 +1,93 @@
-import {useCallback, useEffect, useRef} from "react";
-import {api} from "../api/fetchClient.js";
+import {useCallback, useEffect, useRef, useState} from "react";
+import {useApi} from "../api/ApiProvider.jsx";
 import {DEFAULT_ENRICHMENT_DELAY_MS, PRODUCTS_PER_PAGE} from "../config/catalogConfig.js";
+import {selectProductsByPage} from "../store/product.selectors.js";
 import {useProductStore} from "../store/product.store.js";
-import {
-    selectEnrichmentError,
-    selectIsEnriching,
-    selectIsSummaryLoading,
-    selectListingPage,
-    selectPaginationMeta,
-    selectProducts,
-    selectSummaryError,
-} from "../store/product.selectors.js";
 import {toProductEnrichment, toProductSummary} from "../utils/productMappers.ts";
-import {usePagination} from "./usePagination.js";
 
-// ADR8 (docs/ADR.md). The hook owns the request flow and the store owns listing state.
-export function useProgressiveProducts(
-    page,
-    onPageChange,
-    enrichmentDelay = DEFAULT_ENRICHMENT_DELAY_MS,
-    simulateEnrichmentError = false,
-) {
-    const listingPage = useProductStore(selectListingPage);
-    const meta = useProductStore(selectPaginationMeta);
-    const products = useProductStore(selectProducts);
-    const isLoading = useProductStore(selectIsSummaryLoading);
-    const error = useProductStore(selectSummaryError);
-    const isEnriching = useProductStore(selectIsEnriching);
-    const enrichmentError = useProductStore(selectEnrichmentError);
-    const activeRequest = useRef(null);
-    const changePage = useCallback((...args) => {
-        activeRequest.current?.abort();
-        onPageChange(...args);
-    }, [onPageChange]);
-    const pagination = usePagination(page, meta, changePage);
+const emptyProducts = [];
+
+// ADR8 (docs/ADR.md). Keep request state local and publish product data to the store.
+export function useProgressiveProducts(page, enrichmentDelay = DEFAULT_ENRICHMENT_DELAY_MS) {
+    const api = useApi();
+    const products = useProductStore(selectProductsByPage(page));
+    const [loadState, setLoadState] = useState(() => ({api, page, enrichmentDelay, isLoading: true}));
+
+    const inputsChanged = loadState.api !== api || loadState.page !== page ||
+        loadState.enrichmentDelay !== enrichmentDelay;
+    if (inputsChanged)
+        setLoadState({api, page, enrichmentDelay, isLoading: true});
+
+    const currControllerRef = useRef(null);
+    const cancel = useCallback(() => currControllerRef.current?.abort(), []);
 
     useEffect(() => {
-        // ADR6 (docs/ADR.md). Both phases share one controller for this page load.
+        const completedSummary = {api, page, enrichmentDelay, isLoading: false};
+        // ADR6 and ADR7 (docs/ADR.md). A unique controller identifies each visit.
         const controller = new AbortController();
-        const {signal} = controller;
-        const {beginListingLoad, setSummary, setEnrichment, setSummaryError, setEnrichmentError} = useProductStore.getState();
-        const requestId = beginListingLoad(page);
-        const options = {
-            limit: PRODUCTS_PER_PAGE,
-            skip: (page - 1) * PRODUCTS_PER_PAGE,
-            signal,
-        };
-        activeRequest.current = controller;
+        currControllerRef.current = controller;
+        const isCurrent = () => currControllerRef.current === controller && !controller.signal.aborted;
+        const {setPageProducts, enrichProducts} = useProductStore.getState();
 
         async function loadProducts() {
-            let summaries;
-            try {
-                const {products, total, limit} = await api.getProductsSummaries(options);
-                if (signal.aborted) return;
+            const reqParams = {
+                limit: PRODUCTS_PER_PAGE,
+                skip: (page - 1) * PRODUCTS_PER_PAGE,
+                signal: controller.signal,
+            };
 
-                summaries = products.map(toProductSummary);
-                // ADR2 (docs/ADR.md). Publish the basic cards before requesting details.
-                setSummary(requestId, {products: summaries, total, limit});
-            } catch (error) {
-                if (!signal.aborted) setSummaryError(requestId, error);
-                return;
+            async function loadProductsSummaries() {
+                try {
+                    const {products, total, limit} = await api.getProductsSummaries(reqParams);
+                    if (!isCurrent()) return false;
+
+                    const summaries = products.map(toProductSummary);
+                    // ADR2 (docs/ADR.md). Publish the basic cards before requesting details.
+                    setPageProducts(page, summaries, {total, limit});
+                    setLoadState({...completedSummary, isEnriching: summaries.length > 0});
+                    return summaries.length > 0;
+                } catch (error) {
+                    if (isCurrent()) setLoadState({...completedSummary, error});
+                    return false;
+                }
             }
 
-            if (signal.aborted || summaries.length === 0) return;
+            async function loadProductsEnrichments() {
+                try {
+                    const {products} = await api.getProducts({
+                        ...reqParams,
+                        delay: enrichmentDelay,
+                    });
+                    if (!isCurrent()) return;
 
-            // ADR3 (docs/ADR.md). Request full products with the same limit and offset.
-            try {
-                const {products} = await api.getProducts({...options, delay: enrichmentDelay});
-                if (signal.aborted) return;
-                if (simulateEnrichmentError) throw new Error("Simulated enrichment error");
-
-                const detailsById = new Map(products.map((product) => [product.id, product]));
-                // ADR3 (docs/ADR.md). Walk the summaries to preserve card order and count.
-                const enrichedProducts = summaries.map((summary) => {
-                    const details = detailsById.get(summary.id);
-                    return details ? summary.enrich(toProductEnrichment(details)) : summary;
-                });
-                setEnrichment(requestId, enrichedProducts);
-            } catch (error) {
-                // ADR4 (docs/ADR.md). An enrichment error leaves the summary cards visible.
-                if (!signal.aborted) setEnrichmentError(requestId, error);
+                    enrichProducts(products.map(toProductEnrichment), {page});
+                    setLoadState(completedSummary);
+                } catch (enrichmentError) {
+                    // ADR4 (docs/ADR.md). An enrichment error leaves the summary cards visible.
+                    if (isCurrent()) setLoadState({...completedSummary, enrichmentError});
+                }
             }
+
+            const hasSummaries = await loadProductsSummaries();
+            if (hasSummaries && isCurrent()) await loadProductsEnrichments();
         }
 
         void loadProducts();
 
         return () => {
-            // ADR6 (docs/ADR.md). Cleanup also covers browser Back and leaving the listing.
             controller.abort();
-            activeRequest.current = null;
+            currControllerRef.current = null;
         };
-    }, [page, enrichmentDelay, simulateEnrichmentError]);
+    }, [api, page, enrichmentDelay]);
 
-    useEffect(() => () => useProductStore.getState().reset(), []);
-
-    const current = listingPage === page;
+    const current = inputsChanged ? null : loadState;
 
     return {
-        pagination,
-        products: current ? products : [],
-        isLoading: !current || isLoading,
-        error: current ? error : undefined,
-        isEnriching: current && isEnriching,
-        enrichmentError: current ? enrichmentError : undefined,
+        cancel,
+        products: current && !current.isLoading && !current.error ? products ?? emptyProducts : emptyProducts,
+        isLoading: current?.isLoading ?? true,
+        error: current?.error,
+        isEnriching: current?.isEnriching ?? false,
+        enrichmentError: current?.enrichmentError,
     };
 }

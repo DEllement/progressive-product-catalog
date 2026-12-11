@@ -14,13 +14,11 @@ afterEach(cleanup);
 test("keeps the cards visible and links to retry when enrichment fails", () => {
     const product = new Product({id: 42, title: "Running shoes", price: 70, thumbnail: "shoes.png"});
     vi.mocked(useProductListingPageViewModel).mockReturnValue({
-        listing: {
-            products: [product],
-            pagination: {page: 2},
-            enrichmentError: new Error("Unavailable"),
-        },
+        products: [product],
+        pagination: {page: 2},
+        enrichmentError: new Error("Unavailable"),
         breadcrumbs: [{label: "Home", to: "/"}, {label: "Products"}],
-        listingSearch: "?page=2&delay=3000&enrichmentError=1",
+        search: "?page=2&delay=3000&enrichmentError=1",
         retryTo: {search: "page=2&delay=3000"},
     });
 

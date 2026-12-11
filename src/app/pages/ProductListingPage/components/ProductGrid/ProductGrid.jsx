@@ -9,26 +9,26 @@ function ProductGridPlaceholders() {
     ));
 }
 
-function ProductGridItems({products, isEnriching, listingSearch}) {
+function ProductGridItems({products, isEnriching, search}) {
     return products.map((product) => (
         <li key={product.id}>
             <ProductCard
                 product={product}
                 isEnriching={isEnriching}
-                listingSearch={listingSearch}
+                search={search}
             />
         </li>
     ));
 }
 
-export default function ProductGrid({products, isLoading, isEnriching, listingSearch}) {
+export default function ProductGrid({products, isLoading, isEnriching, search}) {
     return (
         <ul className="Product-grid" aria-hidden={isLoading || undefined}>
             {isLoading ? <ProductGridPlaceholders /> : (
                          <ProductGridItems
                             products={products}
                             isEnriching={isEnriching}
-                            listingSearch={listingSearch}
+                            search={search}
                         />
                     )}
         </ul>

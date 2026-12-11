@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 
-import {act, cleanup, renderHook, waitFor} from "@testing-library/react";
-import {afterEach, expect, test, vi} from "vitest";
-import {api} from "../api/fetchClient.js";
+import {createElement} from "react";
+import {act, cleanup, renderHook as renderTestingHook, waitFor} from "@testing-library/react";
+import {afterEach, beforeEach, expect, test, vi} from "vitest";
+import {ApiProvider} from "../api/ApiProvider.jsx";
 import {Product} from "../models/Product.ts";
 import {useProductDetail} from "./useProductDetail.js";
 
@@ -17,14 +18,27 @@ const dto = {
     stock: 0,
 };
 
+let api;
+
+beforeEach(() => {
+
+    api = {getProductById: vi.fn()};
+});
+
+function renderHook(callback, options) {
+    return renderTestingHook(callback, {
+        ...options,
+        wrapper: ({children}) => createElement(ApiProvider, {api}, children),
+    });
+}
+
 afterEach(() => {
     cleanup();
-    vi.restoreAllMocks();
 });
 
 test("loads one full response and returns an enriched Product", async () => {
     const request = Promise.withResolvers();
-    const getProduct = vi.spyOn(api, "getProductById").mockReturnValue(request.promise);
+    const getProduct = api.getProductById.mockReturnValue(request.promise);
     const {result} = renderHook(() => useProductDetail("42"));
 
     expect(result.current).toEqual({isLoading: true, product: undefined, error: undefined});
@@ -39,7 +53,7 @@ test("loads one full response and returns an enriched Product", async () => {
 
 test("exposes the request error and exits the loading state", async () => {
     const error = new Error("Unavailable");
-    vi.spyOn(api, "getProductById").mockRejectedValue(error);
+    api.getProductById.mockRejectedValue(error);
     const {result} = renderHook(() => useProductDetail("42"));
 
     await waitFor(() => expect(result.current.error).toBe(error));
@@ -49,7 +63,7 @@ test("exposes the request error and exits the loading state", async () => {
 test("aborts on ID change and ignores a late response from the old request", async () => {
     const abandoned = Promise.withResolvers();
     const nextProduct = {...dto, id: 43, title: "Walking shoes"};
-    const getProduct = vi.spyOn(api, "getProductById")
+    const getProduct = api.getProductById
         .mockReturnValueOnce(abandoned.promise)
         .mockResolvedValueOnce(nextProduct);
     const {result, rerender} = renderHook(({id}) => useProductDetail(id), {
@@ -69,7 +83,7 @@ test("aborts on ID change and ignores a late response from the old request", asy
 
 test("aborts the pending request when the hook unmounts", () => {
     const request = Promise.withResolvers();
-    const getProduct = vi.spyOn(api, "getProductById").mockReturnValue(request.promise);
+    const getProduct = api.getProductById.mockReturnValue(request.promise);
     const {unmount} = renderHook(() => useProductDetail("42"));
     const {signal} = getProduct.mock.calls[0][1];
 
