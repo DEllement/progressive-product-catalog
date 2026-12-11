@@ -1,11 +1,8 @@
 import {create} from "zustand";
-import {selectProductById} from "./product.selectors.js";
 
-export const useProductStore = create((set, get) => ({
+export const useProductStore = create((set) => ({
     productsList: {},
     productsListMeta: undefined,
-
-    selectProductById: (id) => selectProductById(id)(get()),
 
     setPageProducts: (page, products, meta) => set((state) => ({
         productsList: {...state.productsList, [page]: products},

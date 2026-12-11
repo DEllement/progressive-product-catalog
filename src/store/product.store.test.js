@@ -15,9 +15,8 @@ test("looks up a product on the latest cached page before scanning other pages",
 
     const state = store.getState();
     expect(selectProductById(1)(state)).toBe(currentPageProduct);
-    expect(state.selectProductById(1)).toBe(currentPageProduct);
-    expect(state.selectProductById(2)).toBe(otherProduct);
-    expect(state.selectProductById(99)).toBeUndefined();
+    expect(selectProductById(2)(state)).toBe(otherProduct);
+    expect(selectProductById(99)(state)).toBeUndefined();
 });
 
 test("keeps product arrays by page and stores only the latest pagination metadata", () => {
