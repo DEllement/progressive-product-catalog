@@ -37,7 +37,7 @@ Set any `VITE_*` overrides in the host's build environment. Vite embeds them in 
 - **UI** — Pages and components render the grid, pagination, details, and loading or error states. They pass navigation and user input to the hooks.
 - **Page view models** — The listing and detail pages each have a `.viewModel.js` hook that translates route state into data-hook inputs and prepares navigation links for the page.
 - **Data loading** — [`useProgressiveProducts`](src/hooks/useProgressiveProducts.js) coordinates the two requests and cancellation. `useProductDetail` displays a cached product when available and fetches the full product by ID on every visit.
-- **State** — The [Product Store](src/store/product.store.js) keeps product snapshots by page and the latest pagination metadata. The `selectProductsByPage(page)` selector reads a cached page, and `enrichProducts` merges its details by product ID. Request state lives in the loading hooks.
+- **State** — The [Product Store](src/store/product.store.js) keeps product snapshots by page and the latest pagination metadata. `selectProductsByPage(page)` reads a cached page, `selectProductById(id)` supplies the cached detail preview, and `enrichProducts` merges listing details by product ID. Request state lives in the loading hooks.
 - **Product model** — [Product mappers](src/utils/productMappers.ts) translate API responses into the app's model. `Product` provides behavior such as applying enrichment and formatting prices.
 - **HTTP** — [`fetchClient.js`](src/api/fetchClient.js) uses native `fetch` to contact DummyJSON, checks HTTP status, and forwards the abort signal. The app injects the client through `ApiProvider`, and loading hooks access it through `useApi`. Tests can provide fake clients.
 
@@ -51,9 +51,12 @@ flowchart TB
     Detail --> DetailVM["Detail page view model"]
     ListingVM --> Progressive["useProgressiveProducts"]
     DetailVM --> ProductDetail["useProductDetail"]
-    Progressive --> Store["Product Store"]
-    Progressive --> Client["fetchClient.js"]
-    ProductDetail --> Client
+    Progressive -->|Reads and updates cached pages| Store["Product Store"]
+    ProductDetail -->|Reads cached product by ID| Store
+    Progressive --> ApiHook["useApi"]
+    ProductDetail --> ApiHook
+    ApiHook --> Provider["ApiProvider"]
+    Provider --> Client["fetchClient.js"]
     Progressive --> Mappers["Product mappers"]
     ProductDetail --> Mappers
     Mappers --> Product["Product model"]
