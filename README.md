@@ -2,6 +2,8 @@
 
 A React catalog that shows 16 products at a time. Cards show the name, price, and thumbnail first, then add rating and stock as the full product data arrives.
 
+[Live demo](https://progressive-product-catalog.pages.dev/)
+
 ## Run locally
 
 Use Node.js 24.15+ (24.x) or 26+ and npm.
