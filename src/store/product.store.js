@@ -1,12 +1,15 @@
 import {create} from "zustand";
+import {selectProductById} from "./product.selectors.js";
 
-export const useProductStore = create((set) => ({
+export const useProductStore = create((set, get) => ({
     productsList: {},
     productsListMeta: undefined,
 
+    selectProductById: (id) => selectProductById(id)(get()),
+
     setPageProducts: (page, products, meta) => set((state) => ({
         productsList: {...state.productsList, [page]: products},
-        productsListMeta: meta,
+        productsListMeta: {...meta, page},
     })),
 
     // ADR3 (docs/ADR.md). Keep the summary order and merge only matching IDs.

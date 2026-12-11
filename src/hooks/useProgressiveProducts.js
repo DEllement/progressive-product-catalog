@@ -1,7 +1,7 @@
 import {useCallback, useEffect, useRef, useState} from "react";
 import {api} from "../api/fetchClient.js";
 import {DEFAULT_ENRICHMENT_DELAY_MS, PRODUCTS_PER_PAGE} from "../config/catalogConfig.js";
-import {getProductsByPage} from "../store/product.selectors.js";
+import {selectProductsByPage} from "../store/product.selectors.js";
 import {useProductStore} from "../store/product.store.js";
 import {toProductEnrichment, toProductSummary} from "../utils/productMappers.ts";
 
@@ -9,7 +9,7 @@ const emptyProducts = [];
 
 // ADR8 (docs/ADR.md). Keep request state local and publish product data to the store.
 export function useProgressiveProducts(page, enrichmentDelay = DEFAULT_ENRICHMENT_DELAY_MS) {
-    const products = useProductStore(getProductsByPage(page));
+    const products = useProductStore(selectProductsByPage(page));
     const [loadState, setLoadState] = useState(() => ({page, enrichmentDelay, isLoading: true}));
 
     const inputsChanged = loadState.page !== page || loadState.enrichmentDelay !== enrichmentDelay;

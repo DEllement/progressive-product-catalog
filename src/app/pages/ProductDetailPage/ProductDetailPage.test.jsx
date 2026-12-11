@@ -6,6 +6,8 @@ import {createMemoryRouter} from "react-router";
 import {RouterProvider} from "react-router/dom";
 import {afterEach, expect, test, vi} from "vitest";
 import {api} from "../../../api/fetchClient.js";
+import {Product} from "../../../models/Product.ts";
+import {useProductStore} from "../../../store/product.store.js";
 import AppLayout from "../../layouts/AppLayout/AppLayout.jsx";
 import ProductListingPage from "../ProductListingPage/ProductListingPage.jsx";
 import ProductDetailPage from "./ProductDetailPage.jsx";
@@ -38,6 +40,26 @@ function renderCatalog(initialEntries, listing = <h1>Products</h1>) {
 afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
+    useProductStore.setState(useProductStore.getInitialState(), true);
+});
+
+test("shows a cached summary while fetching full product details", async () => {
+    const summary = new Product({id: dto.id, title: dto.title, price: dto.price, thumbnail: "cached.png"});
+    useProductStore.getState().setPageProducts(2, [summary], {total: 32, limit: 16});
+    const request = Promise.withResolvers();
+    const getProduct = vi.spyOn(api, "getProductById").mockReturnValue(request.promise);
+    renderCatalog(["/products/42"]);
+
+    expect(screen.getByRole("heading", {name: dto.title})).toBeTruthy();
+    expect(screen.getByRole("img", {name: dto.title}).getAttribute("src")).toBe("cached.png");
+    expect(screen.getByRole("status").textContent).toBe("Loading product details…");
+    expect(getProduct).toHaveBeenCalledExactlyOnceWith("42", {signal: expect.any(AbortSignal)});
+
+    await act(async () => request.resolve(dto));
+
+    expect(screen.getByText(dto.description)).toBeTruthy();
+    expect(screen.getByRole("img", {name: dto.title}).getAttribute("src")).toBe(dto.images[0]);
+    expect(screen.queryByRole("status")).toBeNull();
 });
 
 test("renders a direct visit from a single full-product response", async () => {
